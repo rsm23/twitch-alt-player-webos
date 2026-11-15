@@ -1,0 +1,10 @@
+Built-in image_gen imagegen tool. Opaque background.
+
+Use case: logo-brand.
+Asset type: finished square LG webOS TV launcher icon.
+Primary request: Design a beautiful premium typographic icon for a streaming app, with the exact name "Violet No Ads" as the hero of the design. Typography must remain easy to read when the entire icon is reduced to 80x80 pixels.
+Composition: full-bleed opaque square, flat front view. A bold bespoke rounded geometric sans-serif wordmark, exquisitely kerned, occupying almost the entire central square with a generous 8% safe margin. Arrange on two large lines: "Violet" on the first line and "No Ads" on the second line. Both lines should have substantial weight and similar visual width. Maintain exact spelling and capitalization. Use a distinctive flowing cut in the V and gently softened letter corners, sophisticated contemporary editorial brand typography. Beautifully balanced line spacing, confident and clean.
+Color palette: rich luminous violet background with a very subtle deeper plum gradient toward the bottom; warm bright ivory letters, restrained lavender edge light. Minimal material depth on the letters, crisp contours, extremely high contrast.
+A small subtle play-triangle motif may be integrated into the empty corner above the wordmark only if it strengthens the composition; text is the primary design.
+Text (verbatim): "Violet No Ads".
+Constraints: Render the words exactly once, all words fully legible. The image itself is the icon, no mockup or outer frame. No additional words, no logos of other brands, no Twitch glyph, no decorative clutter, no tagline, no thin hairlines, no cartoon TV, no watermark. Premium designer app identity, instantly readable from across a living room. Square canvas.

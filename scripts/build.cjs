@@ -12,7 +12,7 @@ const addons = fs.readFileSync(path.join(root, 'app/addons/chat-rewards.js'), 'u
 fs.writeFileSync(path.join(output, 'webOSUserScripts/userScript.js'), core + '\n' + addons + '\n' + adapter);
 fs.copyFileSync(path.join(root, 'THIRD_PARTY_NOTICES.txt'), path.join(output, 'THIRD_PARTY_NOTICES.txt'));
 
-for (const [filename, size] of [['icon-v031.png', 80], ['largeIcon-v031.png', 130]]) {
+for (const [filename, size] of [['icon-v032.png', 80], ['largeIcon-v032.png', 130]]) {
   const png = fs.readFileSync(path.join(output, filename));
   if (!png.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10])) || png.readUInt32BE(16) !== size || png.readUInt32BE(20) !== size) {
     throw new Error(filename + ' must be a ' + size + 'x' + size + ' PNG.');
