@@ -9,7 +9,8 @@ fs.mkdirSync(output, { recursive: true });
 fs.cpSync(path.join(root, 'app'), output, { recursive: true });
 const core = fs.readFileSync(path.join(root, 'app/playback/hls-core.js'), 'utf8');
 const adapter = fs.readFileSync(path.join(root, 'app/webOSUserScripts/userScript.js'), 'utf8');
-fs.writeFileSync(path.join(output, 'webOSUserScripts/userScript.js'), core + '\n' + adapter);
+const addons = fs.readFileSync(path.join(root, 'app/addons/chat-rewards.js'), 'utf8');
+fs.writeFileSync(path.join(output, 'webOSUserScripts/userScript.js'), core + '\n' + addons + '\n' + adapter);
 fs.copyFileSync(path.join(root, 'THIRD_PARTY_NOTICES.txt'), path.join(output, 'THIRD_PARTY_NOTICES.txt'));
 
 function crc32(bytes) {

@@ -45,6 +45,9 @@ function uploadOverSSH(local) {
 conn.on('ready', async () => {
   try {
     if (command === 'install') {
+      const foreground = JSON.parse(await exec('timeout 5 luna-send -n 1 luna://com.webos.applicationManager/getForegroundAppInfo \'{}\'', true));
+      if (!foreground.returnValue) throw new Error('Could not verify the TV foreground app; installation was skipped.');
+      if (foreground.appId === 'org.twitch.altplayer.tv') throw new Error('Twitch Alt Player is currently in the foreground. Close it before installing so playback is not interrupted.');
       const artifact = fs.readdirSync('artifacts').filter(x => /^org\.twitch\.altplayer\.tv_.*\.ipk$/.test(x)).sort().pop();
       if (!artifact) throw new Error('Run npm run package first.');
       const local = path.resolve('artifacts', artifact);

@@ -37,3 +37,11 @@ The webOSUserScripts wrapper technique was researched in:
 https://github.com/webosbrew/youtube-webos
 https://github.com/adamff-dev/twitch-adfree-webos
 No implementation code or artwork from those projects is included.
+
+BetterTTV compatibility uses the public emote API and CDN at runtime:
+https://betterttv.com/developers
+https://api.betterttv.net/3/cached
+https://cdn.betterttv.net/
+No BetterTTV extension bundle, implementation code or emote artwork is
+redistributed in this package. The TV integration is independently implemented.
+BetterTTV is a NightDev service; this project is not affiliated with NightDev.
