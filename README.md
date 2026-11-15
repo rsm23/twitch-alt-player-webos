@@ -18,6 +18,24 @@ Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid
 
 ## Install
 
+### Homebrew Channel
+
+The public download repository is [rsm23/violet-no-ads-webos](https://github.com/rsm23/violet-no-ads-webos). It contains installation instructions and release assets only; this development repository stays private.
+
+In **Homebrew Channel → Settings → Add Repository**, enter:
+
+```text
+https://github.com/rsm23/violet-no-ads-webos/releases/latest/download/apps.json
+```
+
+Return to the catalog and select **Violet No Ads**, then **Install** or **Update**. The launcher name is currently **Twitch Alt Player** with the Violet No Ads icon. The existing app ID is preserved, so installation updates an existing copy in place. The PC does not need to be running. If the installed version is already current, pressing **5** on the Homebrew details page enables **Reinstall**.
+
+Installation does not launch the app. Update while another app is in use or this app is closed. The repository URL stays the same for future versions. This is a custom repository, not a listing submitted to the central Homebrew catalog.
+
+Version 0.3.2's catalog, manifest and IPK were downloaded from the public URLs on the TV; the downloaded IPK SHA-256 matched the manifest. Homebrew Channel and the app were not opened during this verification.
+
+### Manual install and SSH
+
 Install `artifacts/org.twitch.altplayer.tv_0.3.2_all.ipk` with webOS Dev Manager or an existing webOS CLI connection:
 
 ```powershell
@@ -55,6 +73,21 @@ The preview opens Twitch's real TV website in Chromium and injects the same play
 ## Launcher artwork
 
 Version 0.3.2 introduces the “Violet No Ads” wordmark: bold ivory typography on a rich violet background, with a subtle play motif. It was generated with the built-in image-generation tool. The [master artwork](assets/branding/violet-no-ads-master.png) and [exact prompt](assets/branding/violet-no-ads-prompt.txt) are preserved in the repository. The 80×80 and 130×130 PNGs in `app/` are downscaled packaging assets; the build validates their dimensions. Their versioned filenames refresh launcher image references without opening the app.
+
+## Publish Homebrew updates
+
+After updating the app version in `app/appinfo.json` and `package.json`, build and test the package, then publish a new release using this PC's authenticated GitHub CLI:
+
+```powershell
+npm test
+npm run package
+npm run homebrew:publish -- --dry-run
+npm run homebrew:publish
+```
+
+The publisher uploads only the exact current IPK, `apps.json`, its manifest, the launcher icon and third-party notices to the separate public download repository. It creates a draft, uploads all assets, then publishes it as the latest release. Source files, tests, credentials and Git history are not uploaded. The manifest hashes the exact IPK bytes and pins its download URL to that version, so an older fetched manifest remains usable when the latest release changes. Existing release tags are not overwritten.
+
+`npm run homebrew:build` can generate the catalog independently when `HOMEBREW_BASE_URL` is set to an HTTP(S) hosting directory ending in `/`. The public repository's landing-page text is maintained in `distribution/README.md`. No running PC service or Windows Firewall changes are required for the public repository.
 
 ## Implementation
 
