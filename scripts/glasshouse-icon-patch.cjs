@@ -25,7 +25,7 @@ if (require.main === module) {
     else {
       fs.copyFileSync(filename, backup, fs.constants.COPYFILE_EXCL);
       fs.writeFileSync(filename, patched);
-      console.log('Updated only Violet No Ads icon URL. Original saved at ' + backup);
+      console.log('Updated only this app icon URL. Original saved at ' + backup);
     }
   } catch (error) {
     console.error(error.message);

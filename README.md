@@ -1,4 +1,4 @@
-# Twitch Alt Player for LG webOS
+# No Ads Purple for LG webOS
 
 This app loads Twitch's TV interface from `https://lg.tv.twitch.tv/` and replaces the way live playback obtains its stream. Twitch continues to provide the home page, search, channel pages, sign-in, follows, chat, quality menu and player controls.
 
@@ -28,22 +28,24 @@ In **Homebrew Channel → Settings → Add Repository**, enter:
 https://github.com/rsm23/violet-no-ads-webos/releases/latest/download/apps.json
 ```
 
-Return to the catalog and select **Violet No Ads**, then **Install** or **Update**. The launcher name is currently **Twitch Alt Player** with the Violet No Ads icon. The existing app ID is preserved, so installation updates an existing copy in place. The PC does not need to be running. If the installed version is already current, pressing **5** on the Homebrew details page enables **Reinstall**.
+Return to the catalog and select **No Ads Purple**, then **Install** or **Update**. The launcher and Homebrew catalog both show **No Ads Purple**. The existing app ID is preserved, so installation updates an existing copy in place. The PC does not need to be running. If the installed version is already current, pressing **5** on the Homebrew details page enables **Reinstall**.
 
 Installation does not launch the app. Update while another app is in use or this app is closed. The repository URL stays the same for future versions. This is a custom repository, not a listing submitted to the central Homebrew catalog.
 
 Version 0.3.2's catalog, manifest and IPK were downloaded from the public URLs on the TV; the downloaded IPK SHA-256 matched the manifest. Homebrew Channel and the app were not opened during this verification.
 
+Version 0.3.3 was installed on the same TV without opening it. The registered launcher and Glasshouse catalog both report **No Ads Purple** and the `v033` icon filenames; the installed icons match the packaged artwork's SHA-256 hashes. YouTube stayed in the foreground. The Homebrew manifest was also fetched from its public URL and reports the new title and version.
+
 ### Manual install and SSH
 
-Install `artifacts/org.twitch.altplayer.tv_0.3.2_all.ipk` with webOS Dev Manager or an existing webOS CLI connection:
+Install `artifacts/org.twitch.altplayer.tv_0.3.3_all.ipk` with webOS Dev Manager or an existing webOS CLI connection:
 
 ```powershell
-ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.3.2_all.ipk
+ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.3.3_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
-The app appears as **Twitch Alt Player**. It uses a separate app ID (`org.twitch.altplayer.tv`) so it can be tested alongside the existing Twitch app. Twitch may ask you to sign in again in this app.
+The app appears as **No Ads Purple**. It uses a separate app ID (`org.twitch.altplayer.tv`) so it can be tested alongside the existing Twitch app. Twitch may ask you to sign in again in this app.
 
 For a rooted TV, set `TV_HOST` to its address and use `TV_SSH_KEY`, `TV_PASSWORD` or your local SSH key.
 
@@ -54,7 +56,7 @@ npm run tv -- launch
 npm run tv -- status
 ```
 
-The helper transfers the IPK over the SSH connection, supports Homebrew servers without SFTP, and verifies that the TV registered the app after installation. Installation does not launch the app. The helper refuses to update while Twitch Alt Player is in the foreground, to avoid interrupting playback. It does not scan the network or modify another TV. If `info` fails, check the TV's current IP and Homebrew SSH settings, or use a working Dev Manager connection.
+The helper transfers the IPK over the SSH connection, supports Homebrew servers without SFTP, and verifies that the TV registered the app after installation. Installation does not launch the app. The helper refuses to update while No Ads Purple is in the foreground, to avoid interrupting playback. It does not scan the network or modify another TV. If `info` fails, check the TV's current IP and Homebrew SSH settings, or use a working Dev Manager connection.
 
 ## Build and preview
 
@@ -72,13 +74,13 @@ The preview opens Twitch's real TV website in Chromium and injects the same play
 
 ## Launcher artwork
 
-Version 0.3.2 introduces the “Violet No Ads” wordmark: bold ivory typography on a rich violet background, with a subtle play motif. It was generated with the built-in image-generation tool. The [master artwork](assets/branding/violet-no-ads-master.png) and [exact prompt](assets/branding/violet-no-ads-prompt.txt) are preserved in the repository. The 80×80 and 130×130 PNGs in `app/` are downscaled packaging assets; the build validates their dimensions. Their versioned filenames refresh launcher image references without opening the app.
+Version 0.3.3 renames the app and introduces the “No Ads Purple” wordmark: bold ivory typography on a rich violet background, with a subtle play motif. It was generated with the built-in image-generation tool. The [master artwork](assets/branding/no-ads-purple-master.png) and [exact prompt](assets/branding/no-ads-purple-prompt.txt) are preserved in the repository. The 80×80 and 130×130 PNGs in `app/` are downscaled packaging assets; the build validates their dimensions. Their versioned filenames refresh launcher image references without opening the app.
 
 Glasshouse Home can keep showing an older icon after a successful update: the installed Glasshouse version serves `/api/home/icon?id=<app-id>` with a 24-hour HTTP cache lifetime, independently of the package's versioned filenames. Refreshing resources or restarting the TV can leave that cached image in place. Reinstalling the identical IPK does not change Glasshouse's icon URL.
 
 `scripts/glasshouse-icon-patch.cjs` contains a targeted compatibility fix for that Glasshouse version. It adds the installed icon path as a URL version parameter for `org.twitch.altplayer.tv` only, so a new artwork filename gives the browser a new image URL. Other app tiles are unchanged. When copied to the TV, running it without arguments checks compatibility; `--apply` backs up `/var/lib/tvweb/lib/home.js` to `home.js.before-violet-icon-fix` and applies the change. It refuses unrecognized source or an existing backup instead of overwriting it. The patch itself does not restart anything; the Glasshouse service needs a restart to load the changed module. A future Glasshouse update may replace the patched module.
 
-The compatibility fix is installed on a test TV. The catalog was verified to return the versioned URL, and the owner confirmed the new icon is visible after the Glasshouse service was restarted. Twitch was not opened, and the app package and playback code remain unchanged.
+The compatibility fix is installed on a test TV. The catalog was verified to return the versioned URL, and the owner confirmed the icon is visible after the Glasshouse service was restarted. The compatibility fix does not modify the app package or playback code. It also picks up the new `v033` artwork without another service restart.
 
 ## Publish Homebrew updates
 

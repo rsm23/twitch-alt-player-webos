@@ -1,0 +1,8 @@
+Built-in image_gen imagegen tool. Opaque background. Edit target: assets/branding/violet-no-ads-master.png.
+
+Use case: text-localization.
+Asset type: final square LG webOS launcher icon.
+Input image: edit target, the current purple typographic app icon.
+Primary request: Replace the app name in this icon with the exact words "No Ads Purple". Keep the same premium bold rounded geometric typography, warm ivory lettering, subtle dimensional highlights, rich purple-to-plum background and small upper-right play triangle. Rebalance the lettering into two large lines: "No Ads" on the first line and "Purple" on the second line. Both lines must have similar visual width and strong weight, occupying the same generous central area as the existing wordmark. Use excellent optical kerning and comfortable line spacing. Maintain readability at 80x80 pixels. Lettering should be clean, polished and confident.
+Text (verbatim): "No Ads Purple". Spell Purple P-u-r-p-l-e exactly; use title case as written. Each word appears once.
+Constraints: Change only the text and its necessary typographic layout. Preserve the purple palette, full-bleed square opaque background, overall visual character and play motif. No old name, no other words, no other logos, no border, no mockup, no watermark.

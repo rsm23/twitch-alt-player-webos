@@ -11,7 +11,7 @@ test('Homebrew catalog resolves to the exact current package and matching checks
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, 'app'));
   fs.mkdirSync(path.join(root, 'artifacts'));
-  const info = { id: 'org.twitch.altplayer.tv', version: '0.10.0', type: 'web', largeIcon: 'icon.png', appDescription: 'Example' };
+  const info = { id: 'org.twitch.altplayer.tv', version: '0.10.0', title: 'No Ads Purple', type: 'web', largeIcon: 'icon.png', appDescription: 'Example' };
   fs.writeFileSync(path.join(root, 'app/appinfo.json'), JSON.stringify(info));
   fs.writeFileSync(path.join(root, 'app/icon.png'), 'icon bytes');
   const current = Buffer.from('current version package bytes');
@@ -22,6 +22,8 @@ test('Homebrew catalog resolves to the exact current package and matching checks
     const entry = repository.packages[0];
     const manifest = JSON.parse(files.get(entry.manifestUrl.slice(base.length)));
     assert.equal(manifest.version, info.version);
+    assert.equal(manifest.title, info.title);
+    assert.equal(entry.title, info.title);
     assert.equal(manifest.ipkUrl, base + 'org.twitch.altplayer.tv_0.10.0_all.ipk');
     assert.deepEqual(files.get(manifest.ipkUrl.slice(base.length)), current);
     assert.equal(manifest.ipkHash.sha256, crypto.createHash('sha256').update(current).digest('hex'));
@@ -35,6 +37,7 @@ test('Homebrew catalog resolves to the exact current package and matching checks
   const release = buildRepository(root, stable, pinned);
   assert.equal(release.repository.packages[0].manifestUrl, stable + 'org.twitch.altplayer.tv.manifest.json');
   assert.equal(release.manifest.ipkUrl, pinned + 'org.twitch.altplayer.tv_0.10.0_all.ipk');
+  assert.equal(release.repository.packages[0].iconUri, pinned + 'icon.png');
   assert.equal(release.files.get('THIRD_PARTY_NOTICES.txt').toString(), 'Attribution');
   assert.deepEqual([...release.files.keys()].sort(), ['THIRD_PARTY_NOTICES.txt', 'apps.json', 'icon.png', 'org.twitch.altplayer.tv.manifest.json', 'org.twitch.altplayer.tv_0.10.0_all.ipk'].sort());
 });

@@ -20,7 +20,7 @@ try {
   // fetched manifest remains installable after a newer release is published.
   const { output, files, manifest } = buildRepository(root, base + 'latest/download/', base + `download/${tag}/`);
   const notes = [
-    `Violet No Ads ${info.version} for LG webOS.`,
+    `${info.title} ${info.version} for LG webOS.`,
     '',
     'Add this URL in Homebrew Channel > Settings > Add Repository:',
     base + 'latest/download/apps.json',
@@ -41,7 +41,7 @@ try {
     const repo = JSON.parse(gh(['repo', 'view', repository, '--json', 'isPrivate,nameWithOwner']));
     if (repo.isPrivate || repo.nameWithOwner !== repository) throw new Error('Download repository must be the expected separate public repository.');
     // Draft first: the stable catalog only changes after all assets upload.
-    gh(['release', 'create', tag, '--repo', repository, '--draft', '--title', `Violet No Ads ${info.version}`, '--notes-file', notesPath, ...[...files.keys()].map(name => path.join(output, name))]);
+    gh(['release', 'create', tag, '--repo', repository, '--draft', '--title', `${info.title} ${info.version}`, '--notes-file', notesPath, ...[...files.keys()].map(name => path.join(output, name))]);
     console.log(gh(['release', 'edit', tag, '--repo', repository, '--draft=false', '--latest']));
     console.log(base + 'latest/download/apps.json');
   }
