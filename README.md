@@ -74,6 +74,8 @@ The preview opens Twitch's real TV website in Chromium and injects the same play
 
 Version 0.3.2 introduces the “Violet No Ads” wordmark: bold ivory typography on a rich violet background, with a subtle play motif. It was generated with the built-in image-generation tool. The [master artwork](assets/branding/violet-no-ads-master.png) and [exact prompt](assets/branding/violet-no-ads-prompt.txt) are preserved in the repository. The 80×80 and 130×130 PNGs in `app/` are downscaled packaging assets; the build validates their dimensions. Their versioned filenames refresh launcher image references without opening the app.
 
+Glasshouse Home can keep showing an older icon after a successful update: the installed Glasshouse version serves `/api/home/icon?id=<app-id>` with a 24-hour HTTP cache lifetime, independently of the package's versioned filenames. On the TV, the app metadata, launch point and icon endpoint were verified to resolve to the 0.3.2 artwork. Refreshing cached resources and the Home app list addresses that launcher cache; an already drawn Home tile may need Home to be left and revisited before its image reloads. Reinstalling the identical IPK does not change Glasshouse's icon URL.
+
 ## Publish Homebrew updates
 
 After updating the app version in `app/appinfo.json` and `package.json`, build and test the package, then publish a new release using this PC's authenticated GitHub CLI:
