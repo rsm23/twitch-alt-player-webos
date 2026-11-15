@@ -1,0 +1,20 @@
+{
+  "id": "org.twitch.altplayer.tv",
+  "version": "0.2.1",
+  "vendor": "Local homebrew",
+  "type": "web",
+  "main": "index.html",
+  "title": "Twitch Alt Player",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "appDescription": "Twitch TV with alternate live playback",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": false,
+  "handlesRelaunch": false,
+  "iconColor": "#0e0e10",
+  "vendorExtension": {
+    "userAgent": "$browserName$/$browserVersion$ ($platformName$-$platformVersion$), _TV_O18/$firmwareVersion$ (LG, $modelName$, $networkMode$)",
+    "allowCrossDomain": true
+  },
+  "supportQuickStart": true
+}
