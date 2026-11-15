@@ -1,17 +1,17 @@
 {
   "id": "org.twitch.altplayer.tv",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "vendor": "Local homebrew",
   "type": "web",
   "main": "index.html",
   "title": "Twitch Alt Player",
-  "icon": "icon.png",
-  "largeIcon": "largeIcon.png",
+  "icon": "icon-v031.png",
+  "largeIcon": "largeIcon-v031.png",
   "appDescription": "Twitch TV with alternate playback, BetterTTV emotes and automatic reward claims",
   "resolution": "1920x1080",
   "disableBackHistoryAPI": false,
   "handlesRelaunch": false,
-  "iconColor": "#0e0e10",
+  "iconColor": "#100c1b",
   "vendorExtension": {
     "userAgent": "$browserName$/$browserVersion$ ($platformName$-$platformVersion$), _TV_O18/$firmwareVersion$ (LG, $modelName$, $networkMode$)",
     "allowCrossDomain": true

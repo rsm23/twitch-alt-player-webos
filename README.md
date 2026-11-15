@@ -18,10 +18,10 @@ Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid
 
 ## Install
 
-Install `artifacts/org.twitch.altplayer.tv_0.3.0_all.ipk` with webOS Dev Manager or an existing webOS CLI connection:
+Install `artifacts/org.twitch.altplayer.tv_0.3.1_all.ipk` with webOS Dev Manager or an existing webOS CLI connection:
 
 ```powershell
-ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.3.0_all.ipk
+ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.3.1_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
@@ -51,6 +51,10 @@ npm run preview
 ```
 
 The preview opens Twitch's real TV website in Chromium and injects the same playback adapter at document start. A local Playwright browser or installed Chrome is required. The packaged TV app runs independently of the PC and has no separate backend.
+
+## Launcher artwork
+
+Version 0.3.1 adds a violet television/chat emblem with a white play button and cyan edge lighting. It was generated with the built-in image-generation tool. The [master artwork](assets/branding/icon-master.png) and [exact prompt](assets/branding/icon-prompt.txt) are preserved in the repository. The 80×80 and 130×130 PNGs in `app/` are downscaled packaging assets; the build validates their dimensions. Their versioned filenames refresh launcher image references without opening the app.
 
 ## Implementation
 
