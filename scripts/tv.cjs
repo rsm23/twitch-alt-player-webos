@@ -2,10 +2,10 @@ const { Client } = require('ssh2');
 const fs = require('node:fs');
 const path = require('node:path');
 const host = process.env.TV_HOST?.trim();
-  if (!host) {
-    console.error('Set TV_HOST to your TV hostname or IP address.');
-    process.exit(1);
-  }
+if (!host) {
+  console.error('Set TV_HOST to your TV hostname or IP address.');
+  process.exit(1);
+}
 const command = process.argv[2] || 'info';
 const conn = new Client();
 const commands = {
@@ -76,12 +76,10 @@ conn.on('ready', async () => {
 });
 conn.on('error', err => { console.error(err.message); process.exitCode = 1; });
 const options = { host, port: 22, username: 'root', readyTimeout: 10000 };
-const localKey = path.join(require('node:os').homedir(), '.ssh', 'id_ed25519');
 if (process.env.TV_SSH_KEY) options.privateKey = fs.readFileSync(process.env.TV_SSH_KEY);
 else if (process.env.TV_PASSWORD) options.password = process.env.TV_PASSWORD;
-else if (fs.existsSync(localKey)) options.privateKey = fs.readFileSync(localKey);
 else {
-    console.error('Set TV_SSH_KEY or TV_PASSWORD to authenticate with your TV.');
-    process.exit(1);
-  }
+  console.error('Set TV_SSH_KEY or TV_PASSWORD to authenticate with your TV.');
+  process.exit(1);
+}
 conn.connect(options);

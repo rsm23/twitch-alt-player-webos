@@ -1,5 +1,44 @@
 # No Ads Purple for LG webOS
 
+<img src="app/largeIcon-v033.png" width="100" height="100" align="right" alt="No Ads Purple icon">
+
+No Ads Purple is an unofficial Twitch player for LG TVs. It keeps Twitch’s TV interface and remote controls, switches to an alternate stream during detected ad breaks and returns to your selected quality afterward. It also adds BetterTTV emotes and automatically claims available channel-point bonuses and eligible earned Drops.
+
+Ad handling depends on Twitch making an alternate stream available. In-stream sponsorships remain part of the broadcast.
+
+## Install with webOS Homebrew Channel
+
+You need an LG webOS TV with internet access and **Homebrew Channel**. No Ads Purple runs on the TV without a computer or root access. If you already have Homebrew Channel, start at step 1.
+
+1. Open **Homebrew Channel** on the TV. Go to **Settings → Repositories → Add repository**.
+2. Enter this entire catalog URL, including `apps.json`, and select **Add repository** again.
+
+   ```text
+   https://github.com/rsm23/violet-no-ads-webos/releases/latest/download/apps.json
+   ```
+
+3. Go back to the catalog, select **No Ads Purple** and choose **Install**.
+4. Open **No Ads Purple** from the LG Home screen. Installation leaves it closed. You can browse signed out or use Twitch’s on-screen sign-in instructions for follows, chat and rewards.
+
+### If you need Homebrew Channel first
+
+If your TV is already set up for sideloading, follow the [Homebrew Channel installation guide](https://github.com/webosbrew/webos-homebrew-channel#installation). Otherwise, you can use LG Developer Mode to get started.
+
+1. Install **Developer Mode** from the LG Content Store. Sign in with an LG developer account, enable **Dev Mode Status** and let the TV restart. See [LG’s Developer Mode guide](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app).
+2. On a computer on the same network, open [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop/releases/latest). Add your TV using the address shown in Developer Mode. Turn on **Key Server** and enter the TV’s passphrase in Dev Manager when prompted.
+3. Download the `.ipk` from the [latest Homebrew Channel release](https://github.com/webosbrew/webos-homebrew-channel/releases/latest) and install it with Dev Manager. Open Homebrew Channel and follow steps 1–4 above. To skip the catalog, install the [No Ads Purple release IPK](https://github.com/rsm23/violet-no-ads-webos/releases/latest) directly instead.
+
+Keep your Developer Mode session active. LG can remove sideloaded apps when it expires.
+
+### Updates and troubleshooting
+
+- **Update** — Close No Ads Purple, open its Homebrew Channel listing and select **Update**. The catalog URL stays the same. The app ID is `org.twitch.altplayer.tv`, so updates replace earlier versions in place and leave the official Twitch app alone.
+- **Missing listing** — Check that the saved URL ends in `/latest/download/apps.json`. The catalog is hosted separately from the source code. Reopen Homebrew Channel and check the TV’s internet connection.
+- **Update disabled** — The installed version may already be current. Press **5** on the app’s details screen to enable **Reinstall**.
+- **Download failed** — Use the [latest release](https://github.com/rsm23/violet-no-ads-webos/releases/latest) for a manual install. Compare the IPK’s SHA-256 with the value in the release notes or manifest before installing.
+
+## How it works
+
 This app loads Twitch's TV interface from `https://lg.tv.twitch.tv/` and replaces the way live playback obtains its stream. Twitch continues to provide the home page, search, channel pages, sign-in, follows, chat, quality menu and player controls.
 
 Normal viewing uses Twitch's original stream and complete quality selection. When ad segments appear, the adapter temporarily uses the `streamPlaybackAccessToken` / `picture-by-picture` method from [zixload/Twitch-Alt-Player](https://github.com/zixload/Twitch-Alt-Player). It continues checking the normal stream during the break and automatically returns to the selected normal quality when clean content resumes. Twitch's video renderer and controls stay in place throughout.
@@ -16,38 +55,18 @@ All three features are enabled by default:
 
 Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid duplicate claims and back off after authentication or rate-limit failures. They do not generate watch time or change the playing channel. Signed-out viewing and playback continue normally.
 
-## Install
+## Optional command-line installation
 
-### Homebrew Channel
-
-The public download repository is [rsm23/violet-no-ads-webos](https://github.com/rsm23/violet-no-ads-webos). It contains installation instructions and release assets only; this development repository stays private.
-
-In **Homebrew Channel → Settings → Add Repository**, enter:
-
-```text
-https://github.com/rsm23/violet-no-ads-webos/releases/latest/download/apps.json
-```
-
-Return to the catalog and select **No Ads Purple**, then **Install** or **Update**. The launcher and Homebrew catalog both show **No Ads Purple**. The existing app ID is preserved, so installation updates an existing copy in place. The PC does not need to be running. If the installed version is already current, pressing **5** on the Homebrew details page enables **Reinstall**.
-
-Installation does not launch the app. Update while another app is in use or this app is closed. The repository URL stays the same for future versions. This is a custom repository, not a listing submitted to the central Homebrew catalog.
-
-Version 0.3.2's catalog, manifest and IPK were downloaded from the public URLs on the TV; the downloaded IPK SHA-256 matched the manifest. Homebrew Channel and the app were not opened during this verification.
-
-Version 0.3.3 was installed on the same TV without opening it. The registered launcher and Glasshouse catalog both report **No Ads Purple** and the `v033` icon filenames; the installed icons match the packaged artwork's SHA-256 hashes. YouTube stayed in the foreground. The Homebrew manifest was also fetched from its public URL and reports the new title and version.
-
-### Manual install and SSH
-
-Install `artifacts/org.twitch.altplayer.tv_0.3.3_all.ipk` with webOS Dev Manager or an existing webOS CLI connection:
+If you have the webOS CLI and a configured device, run these commands from a checkout of this repository. Replace `YOUR_DEVICE` with the device name. The second command launches the app.
 
 ```powershell
 ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.3.3_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
-The app appears as **No Ads Purple**. It uses a separate app ID (`org.twitch.altplayer.tv`) so it can be tested alongside the existing Twitch app. Twitch may ask you to sign in again in this app.
+### SSH helper for rooted TVs
 
-For a rooted TV, set `TV_HOST` to its address and use `TV_SSH_KEY`, `TV_PASSWORD` or your local SSH key.
+Only use the SSH helper if you already have root SSH access. After `npm ci`, set `TV_HOST` to your TV’s address and `TV_SSH_KEY` to your key file path in the current shell. Alternatively, supply `TV_PASSWORD` through your environment. Keep credentials out of the repository. Homebrew Channel installation does not use this helper.
 
 ```powershell
 npm run tv -- info
@@ -80,11 +99,11 @@ Glasshouse Home can keep showing an older icon after a successful update: the in
 
 `scripts/glasshouse-icon-patch.cjs` contains a targeted compatibility fix for that Glasshouse version. It adds the installed icon path as a URL version parameter for `org.twitch.altplayer.tv` only, so a new artwork filename gives the browser a new image URL. Other app tiles are unchanged. When copied to the TV, running it without arguments checks compatibility; `--apply` backs up `/var/lib/tvweb/lib/home.js` to `home.js.before-violet-icon-fix` and applies the change. It refuses unrecognized source or an existing backup instead of overwriting it. The patch itself does not restart anything; the Glasshouse service needs a restart to load the changed module. A future Glasshouse update may replace the patched module.
 
-The compatibility fix is installed on a test TV. The catalog was verified to return the versioned URL, and the owner confirmed the icon is visible after the Glasshouse service was restarted. The compatibility fix does not modify the app package or playback code. It also picks up the new `v033` artwork without another service restart.
+The patch changes the Glasshouse icon URL only. It leaves the app package and playback code unchanged.
 
 ## Publish Homebrew updates
 
-After updating the app version in `app/appinfo.json` and `package.json`, build and test the package, then publish a new release using this PC's authenticated GitHub CLI:
+Maintainers with write access to [the download repository](https://github.com/rsm23/violet-no-ads-webos) can publish using the authenticated GitHub CLI. Update the version in `app/appinfo.json` and `package.json` first.
 
 ```powershell
 npm test
@@ -95,7 +114,7 @@ npm run homebrew:publish
 
 The publisher uploads only the exact current IPK, `apps.json`, its manifest, the launcher icon and third-party notices to the separate public download repository. It creates a draft, uploads all assets, then publishes it as the latest release. Source files, tests, credentials and Git history are not uploaded. The manifest hashes the exact IPK bytes and pins its download URL to that version, so an older fetched manifest remains usable when the latest release changes. Existing release tags are not overwritten.
 
-`npm run homebrew:build` can generate the catalog independently when `HOMEBREW_BASE_URL` is set to an HTTP(S) hosting directory ending in `/`. The public repository's landing-page text is maintained in `distribution/README.md`. No running PC service or Windows Firewall changes are required for the public repository.
+`npm run homebrew:build` can generate the catalog independently when `HOMEBREW_BASE_URL` is set to an HTTP(S) hosting directory ending in `/`. The public repository's landing-page text is maintained in `distribution/README.md`. Keep that file in sync with the download repository’s README.
 
 ## Implementation
 
@@ -123,11 +142,11 @@ window.__twitchTVAddons.configure({ bttv: true, autoPoints: true, autoDrops: tru
 
 ## Verification and limits
 
-The 39 automated checks cover the existing playback behavior plus add-on transport isolation, emote token parsing, signed-out sessions, bonus eligibility, earned Drop eligibility, duplicate claims, stale channel/authentication changes, claim failures and rate limiting. `npm run test:browser` verifies emote rendering, native text-node identity across React-style updates, preserved focus/network APIs, reversible emote display and mocked point/Drop claims. It performs no claims against a real account.
+The automated checks cover the existing playback behavior plus add-on transport isolation, emote token parsing, signed-out sessions, bonus eligibility, earned Drop eligibility, duplicate claims, stale channel/authentication changes, claim failures and rate limiting. `npm run test:browser` verifies emote rendering, native text-node identity across React-style updates, preserved focus/network APIs, reversible emote display and mocked point/Drop claims. It performs no claims against a real account.
 
 The real Twitch TV interface was tested in desktop Chromium at 1920×1080 using document-start injection. A controlled test inserted ad markers into normal playlist responses while playing a real live stream: decoded video changed from 1920×1080 to 640×360, then returned to 1920×1080 when the markers were removed. Playback time kept advancing through both transitions with no page errors. This exercises real backup requests and media decoding with a simulated break, rather than claiming a naturally occurring ad break was observed.
 
-The 0.2.1 playback engine was verified on the LG webOS TV: controlled switch tests exercised 1920×1080 -> 640×360 -> 1920×1080 with no `waiting` or `stalled` events during either handoff. The TV kept about 8.35 seconds buffered at each resolution change. The combined 0.3.0 package was also checked against the real Twitch TV site in an isolated browser, including live BetterTTV API/CDN loading and the playback handoffs. The 0.3.0 TV installation is performed without launching the app, so the new features load on the viewer's next launch. Actual account reward grants, long-running real mid-rolls, HEVC transitions on 2K/4K streams and other TV models remain outside completed verification.
+The 0.2.1 playback engine was verified on the LG webOS TV: controlled switch tests exercised 1920×1080 -> 640×360 -> 1920×1080 with no `waiting` or `stalled` events during either handoff. The TV kept about 8.35 seconds buffered at each resolution change. The combined 0.3.0 package was also checked against the real Twitch TV site in an isolated browser, including live BetterTTV API/CDN loading and the playback handoffs. Actual account reward grants, long-running real mid-rolls, HEVC transitions on 2K/4K streams and other TV models remain outside completed verification.
 
 Ad avoidance depends on Twitch continuing to serve this alternate stream. A successful sample does not guarantee that every channel or later ad break will be ad-free. In-stream sponsorships remain part of the broadcast.
 

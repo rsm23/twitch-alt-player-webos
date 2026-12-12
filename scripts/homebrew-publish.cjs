@@ -30,7 +30,7 @@ try {
     '',
     `IPK SHA-256: ${manifest.ipkHash.sha256}`,
     '',
-    'The development repository remains private. This release contains the install package, catalog, manifest, icon and third-party notices.',
+    'Source code and installation guide: https://github.com/rsm23/twitch-alt-player-webos',
     'Installing does not launch the app.',
   ].join('\n');
   const notesPath = path.join(output, 'release-notes.md');
