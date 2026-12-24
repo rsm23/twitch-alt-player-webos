@@ -6,6 +6,63 @@ No Ads Purple is an unofficial Twitch player for LG TVs. It keeps Twitch’s TV 
 
 Ad handling depends on Twitch making an alternate stream available. In-stream sponsorships remain part of the broadcast.
 
+## What's new in 0.4.0
+
+**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [0.4.0 IPK](artifacts/org.twitch.altplayer.tv_0.4.0_all.ipk) and the installation instructions below.
+
+### Remote shortcuts
+
+| Button | Default action |
+| --- | --- |
+| Red | Hide or show Twitch's chat panel |
+| Green | Return to the previous channel |
+| Yellow | Open quick quality selection |
+| Blue | Open settings |
+| Hold OK | Open settings even after reassigning Blue |
+| Hold Back | Return to Twitch Home |
+
+In **Remote**, assign any color to Settings, Chat, Previous, Quality, Channels, Audio only, Switch audio, Statistics or Off. Off leaves the key to Twitch. Some remotes and webOS versions reserve buttons or handle holds themselves. Text fields use the TV keyboard.
+
+### Playback
+
+| Option | What it does |
+| --- | --- |
+| Quality | **Auto** keeps Twitch's full adaptive list. Source chooses the original rendition when available. 1080p, 720p and 480p choose the highest available resolution at or below that target, falling back to the lowest video rendition. |
+| Apply & reopen stream | Reloads the channel with the saved quality. Otherwise the change takes effect on the next live stream load. Return to Auto to restore all native choices. |
+| Smart quality | Off by default. After six stalled checks above 480p, reload at 720p or 480p. Retry the preferred quality after three minutes and at least a minute of steady playback. Reloads briefly interrupt viewing. |
+| Auto recovery | On by default. Reopen after 15 stalled checks or a player error. Automatic retries are spaced at least a minute apart and suspended in settings, audio-only mode and multiview. |
+| Live delay | Normal leaves timing to Twitch. Low seeks toward two seconds behind the seekable edge. Stable aims for nine seconds of headroom. These are targets for seekable live streams. Low may buffer more. |
+| Statistics | Show decoded dimensions, estimated FPS, nominal normal-stream bitrate, buffer and distance from the seekable edge. Edge distance excludes broadcast and network delay upstream. |
+| Sleep timer | Pause the main player, close the second stream and black out the screen after 15, 30, 60, 90 or a custom 1–1,440 minutes. Choose Cancel timer to clear it. The TV stays on. |
+| Audio only | From the main settings menu, cover playback with a black screen. Press a key or click to return. Video decoding and bandwidth use continue. |
+
+### Channels and startup
+
+- **Channels** lists pinned favorites first, followed by up to 12 recent channels. Pin or unpin the current channel, jump to the previous one, open a channel or clear recent history.
+- Turn on **Remember for** while watching to give that streamer separate quality, chat visibility and volume settings. Set channel volume in 10% steps. These controls affect the player, leaving the TV's master volume alone. Disable the profile to use global quality and chat settings again.
+- **Preferences → Start on** offers Home, Following or Last channel for a fresh session. Following requires sign-in. Direct channel launches take precedence.
+- **Dim idle overlays** fades chat, statistics and settings after one minute of inactivity. Remote or pointer input restores them. This is an optional OLED precaution.
+- **Update alerts** checks the public GitHub download repository on launch at most once per day when enabled. **Check for updates** runs a manual check. Install updates through Homebrew Channel.
+
+### Chat and rewards
+
+- **Show chat** controls visibility of Twitch's existing panel. Open chat in Twitch first if it hasn't been loaded. Use native sizing or 22, 28, 34 or 40 px text, 30–100% opacity, native width or 20–40% of the screen and native, left or right placement.
+- Enable **BetterTTV**, **7TV** and **FrankerFaceZ** independently for global and channel emotes. BetterTTV starts enabled. For duplicate codes, FrankerFaceZ takes priority over 7TV, then BetterTTV.
+- Hide repeated text among visible messages, messages with six or more images, common bots (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot and Wizebot) or messages containing comma-separated blocked terms. Matching ignores case. Filters affect only this TV.
+- **Rewards** has separate switches for bonus point claims, earned Drop claims and successful claim notifications, all on by default. **Drop progress** shows watched and required minutes for the eligible unclaimed inventory item closest to completion. The item can belong to another channel. Progress works with automatic claims disabled.
+
+### Multiview (experimental)
+
+1. Start a live channel, then open **Multiview**.
+2. Choose **Picture in picture** or **Split**. Pick a favorite or recent channel, or enter a second Twitch login.
+3. The second player starts muted. Use **Listen to** or assign **Switch audio** to a color button to swap sound. **Stop second stream** restores the main view and its prior mute state.
+
+The second player requests an H.264 rendition near 480p. This requires native HLS playback, sufficient bandwidth and two simultaneous video decoders. If startup fails, the app removes the second player. Main-stream quality controls and automatic ad handoffs apply to the primary player. Switching the primary channel ends multiview.
+
+### Data and compatibility
+
+Settings, pins, recent channels, blocked terms and profiles live in Twitch TV's local browser storage on this TV and can be shared by viewers using the same app. Clearing site data can erase them. Enabled emote providers receive anonymous API and image requests, including channel identifiers for channel sets. Update checks contact GitHub. Twitch credentials stay out of those requests. Twitch can change its routes, chat markup, media behavior or service responses independently of this app.
+
 ## Install with webOS Homebrew Channel
 
 You need an LG webOS TV with internet access and **Homebrew Channel**. No Ads Purple runs on the TV without a computer or root access. If you already have Homebrew Channel, start at step 1.
@@ -41,13 +98,13 @@ Keep your Developer Mode session active. LG can remove sideloaded apps when it e
 
 This app loads Twitch's TV interface from `https://lg.tv.twitch.tv/` and replaces the way live playback obtains its stream. Twitch continues to provide the home page, search, channel pages, sign-in, follows, chat, quality menu and player controls.
 
-Normal viewing uses Twitch's original stream and complete quality selection. When ad segments appear, the adapter temporarily uses the `streamPlaybackAccessToken` / `picture-by-picture` method from [zixload/Twitch-Alt-Player](https://github.com/zixload/Twitch-Alt-Player). It continues checking the normal stream during the break and automatically returns to the selected normal quality when clean content resumes. Twitch's video renderer and controls stay in place throughout.
+With Auto selected, normal viewing uses Twitch's original stream and complete quality selection. When ad segments appear, the adapter temporarily uses the `streamPlaybackAccessToken` / `picture-by-picture` method from [zixload/Twitch-Alt-Player](https://github.com/zixload/Twitch-Alt-Player). It continues checking the normal stream during the break and automatically returns to the selected normal quality when clean content resumes. Twitch's video renderer and controls stay in place throughout.
 
 ## Chat and reward claims
 
-Version 0.3.0 adds BetterTTV global, shared and channel emotes, including animated emotes, through [BetterTTV's public API](https://betterttv.com/developers). This is a TV integration; the desktop extension bundle is not included.
+Version 0.3.0 introduced BetterTTV global, shared and channel emotes, including animated emotes, through [BetterTTV's public API](https://betterttv.com/developers). This is a TV integration; the desktop extension bundle is not included.
 
-All three features are enabled by default:
+The original three features remain enabled by default.
 
 - BetterTTV emotes render inside chat messages. Native Twitch text nodes, usernames, controls and focus are preserved.
 - Available channel-point bonus chests are checked approximately once per minute while watching a channel. These are free bonus claims; existing points are not spent on channel rewards.
@@ -60,7 +117,7 @@ Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid
 If you have the webOS CLI and a configured device, run these commands from a checkout of this repository. Replace `YOUR_DEVICE` with the device name. The second command launches the app.
 
 ```powershell
-ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.3.3_all.ipk
+ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.4.0_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
@@ -119,15 +176,15 @@ The publisher uploads only the exact current IPK, `apps.json`, its manifest, the
 ## Implementation
 
 - `app/launch.js` opens Twitch TV and supports an optional `channel` launch parameter.
-- `app/webOSUserScripts/userScript.js` observes live master playlists and their media-playlist requests through XHR or fetch. The normal master stays unchanged, retaining Twitch's codecs and all available qualities. webOS injects this filename into the remote page; see [webOS Homebrew's documentation](https://www.webosbrew.org/pages/web-development).
+- `app/webOSUserScripts/userScript.js` observes live master playlists and their media-playlist requests through XHR or fetch. In Auto, the normal master stays unchanged, retaining Twitch's codecs and all available qualities. webOS injects this filename into the remote page; see [webOS Homebrew's documentation](https://www.webosbrew.org/pages/web-development).
 - `app/playback/hls-core.js` parses ad segment titles, cue markers and dated ad ranges. Only current ad segments trigger the alternate stream; historical or future ad metadata does not keep playback in alternate mode. The build embeds this module ahead of the adapter in the injected script.
 - During a break, each normal media-playlist refresh is still checked for clean content. The adapter serves clean segments from the alternate rendition until the normal stream resumes. A bounded timeline preserves segment order and inserts decoder discontinuities and init maps when the source changes, then restores the selected normal rendition. Timestamp overlap is filtered to avoid replaying buffered content.
-- The alternate token and quality list are prepared when a stream opens. Alternate and normal live playlists are then fetched in parallel, so entering an ad does not start a chain of token, master and media requests. Standby sessions refresh in the background while the previous usable session stays available. Normal viewing still decodes the full-quality stream.
+- The alternate token and quality list are prepared when a stream opens. Alternate and normal live playlists are then fetched in parallel, so entering an ad does not start a chain of token, master and media requests. Standby sessions refresh in the background while the previous usable session stays available. The main player decodes the chosen rendition.
 - The playback adapter passes existing Twitch GraphQL request bodies and responses, VODs, clips and segment downloads through unchanged, and preserves Twitch's player DOM, styles and remote event handlers.
 - `app/addons/chat-rewards.js` implements optional chat decoration and reward claims. It captures its own native fetch transport before the playback adapter installs its hooks; add-on API calls cannot invalidate the player's authorization or standby-token cache. It does not replace fetch, XHR, Worker or keyboard APIs. Chat decoration is restricted to the chat sidebar, retains React-owned text nodes and does not use HTML string injection.
-- The build assembles the HLS core, optional add-ons and playback adapter into the webOS user script, in that order. The playback source and its HLS core are unchanged from the verified 0.2.1 engine.
+- The build assembles the HLS core, chat and rewards module, playback adapter and `app/addons/controls.js` into one webOS user script. The controls module handles remote shortcuts, preferences, playback monitoring and the secondary player.
 - Existing Twitch authorization, when present on its GraphQL requests, is reused only in memory for Twitch's own token endpoint. The adapter does not log or persist credentials. Its diagnostics expose counters and error messages without signed playback URLs.
-- H.264 is requested for the temporary alternate stream. Normal viewing retains Twitch's original codec and quality choices.
+- H.264 is requested for the temporary alternate stream. Auto retains Twitch's original codec and quality choices.
 - A refused alternate token during an ad fails through the existing player's network-error path. It does not return an ad playlist as a fallback.
 
 For diagnostics in the web inspector:
@@ -141,6 +198,8 @@ window.__twitchTVAddons.configure({ bttv: true, autoPoints: true, autoDrops: tru
 ```
 
 ## Verification and limits
+
+The 0.4.0 browser fixtures exercise the assembled script with simulated remote input, local settings, filters, favorites, a timer and mocked secondary playback. Unit tests cover quality selection, additional emote providers and progress without claims. Physical LG remote behavior, real simultaneous decoding, live latency and recovery, account-specific rewards and third-party service availability still need verification on a TV. The hardware results below refer to earlier versions.
 
 The automated checks cover the existing playback behavior plus add-on transport isolation, emote token parsing, signed-out sessions, bonus eligibility, earned Drop eligibility, duplicate claims, stale channel/authentication changes, claim failures and rate limiting. `npm run test:browser` verifies emote rendering, native text-node identity across React-style updates, preserved focus/network APIs, reversible emote display and mocked point/Drop claims. It performs no claims against a real account.
 

@@ -144,3 +144,17 @@ test('install is idempotent and disabling restores unmodified requests',async()=
   assert.equal(adapter.install(scope),state);assert.equal(scope.fetch,fetch);state.disable();
   await scope.fetch(live);assert.equal(calls[0][0],live);assert.equal(state.tokenRequests,0);
 });
+test('fixed quality chooses a lower available rendition and Auto restores the master',async()=>{
+ const {scope}=environment(),original=scope.fetch;
+ const combined=master+backupMaster.slice(8);
+ scope.fetch=(address,...args)=>address===live?Promise.resolve(new Response(combined)):original(address,...args);
+ const state=adapter.install(scope);
+ state.quality=()=> '720p';
+ assert.equal(await (await scope.fetch(live)).text(),backupMaster);
+ state.quality=()=> 'Source';
+ assert.equal(await (await scope.fetch(live)).text(),master);
+ state.quality=()=> 'Auto';
+ assert.equal(await (await scope.fetch(live)).text(),combined);
+ assert.equal(await state.secondary('second'),backupURL);
+ await assert.rejects(state.secondary('../other'));
+});

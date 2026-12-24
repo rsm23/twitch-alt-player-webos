@@ -120,22 +120,31 @@
       return backupVariants(session).then(function (variants) {
         var selected = hls.selectBackup(variants, variant);
         state.alternateHeight = selected.height;
-        if (session.standby && session.standby.url === selected.url && Date.now() - session.standby.time < 1000) return session.standby.promise;
-        var standby = { url: selected.url, time: Date.now() };
-        standby.promise = requestText(selected.url, signal).then(function (text) {
+        // A previous poll can predate the first segment of a break.
+        return requestText(selected.url, signal).then(function (text) {
           var parsed = hls.parseMedia(text, selected.url);
           if (hls.tailIsAd(parsed) || !parsed.segments.length) throw new Error('The alternate stream has no clean live segments yet.');
           return parsed;
         });
-        session.standby = standby;
-        return standby.promise;
       });
     }
+    state.secondary = function (login) {
+      if (!/^[a-zA-Z0-9_]{1,25}$/.test(login)) return Promise.reject(new Error('Invalid channel'));
+      return getToken(login).then(function (token) {
+        var url = rewriteURL('https://usher.ttvnw.net/api/channel/hls/' + login + '.m3u8', token);
+        return requestText(url).then(function (text) {
+          var variants = hls.parseMaster(text, url).filter(function (v) { return v.height && /^https:\/\//.test(v.url); });
+          variants.sort(function (a,b) { return Math.abs(a.height - 480) - Math.abs(b.height - 480); });
+          if (!variants.length) throw new Error('No secondary video');
+          return variants[0].url;
+        });
+      });
+    };
     function registerMaster(address, text) {
       var channel = liveChannel(address);
       var variants = hls.parseMaster(text, address);
       if (!channel || !variants.length) return;
-      var session = { channel: channel, url: address, backup: null, standby: null };
+      var session = { channel: channel, url: address, backup: null };
       sessions.push(session);
       variants.forEach(function (variant) { media[variant.url] = { session: session, variant: variant, timeline: new hls.Timeline() }; });
       while (sessions.length > 4) {
@@ -144,12 +153,25 @@
       }
       state.normalHeight = Math.max.apply(null, variants.map(function (variant) { return variant.height; }));
       backupVariants(session).catch(function () {});
+      var choice = state.quality && state.quality(channel);
+      if (!choice || choice === 'Auto') return text;
+      var video = variants.filter(function (v) { return v.height; }).sort(function (a,b) { return b.height - a.height || b.bandwidth - a.bandwidth; });
+      if (!video.length) return text;
+      var selected = choice === 'Source' ? video.find(function (v) { return v.name === 'chunked'; }) || video[0] :
+        video.find(function (v) { return v.height <= parseInt(choice, 10); }) || video[video.length - 1];
+      var index = -1, skip = false;
+      return text.split(/\r?\n/).filter(function (line) {
+        if (line.indexOf('#EXT-X-STREAM-INF:') === 0) { skip = variants[++index] !== selected; return !skip; }
+        if (skip && line && line[0] !== '#') { skip = false; return false; }
+        return true;
+      }).join('\n');
     }
     function processMedia(entry, text, signal, standby) {
       var normal = hls.parseMedia(text, entry.variant.url);
       if (!normal.segments.length) throw new Error('Twitch returned an empty live playlist.');
       state.normalRequests++;
       state.normalHeight = entry.variant.height;
+      state.bandwidth = entry.variant.bandwidth;
       if (hls.tailIsAd(normal)) {
         return (standby || getBackup(entry.session, entry.variant, signal)).then(function (alternate) {
           var result = entry.timeline.update(alternate, 'alternate');
@@ -171,10 +193,11 @@
       return originalFetch.call(scope, address, options).then(function (response) {
         if (!response.ok) return response;
         return response.clone().text().then(function (text) {
-          if (liveChannel(address)) { registerMaster(address, text); return response; }
+          var master = liveChannel(address);
+          var filtered = master && registerMaster(address, text);
           var entry = media[address];
-          if (!entry) return response;
-          return processMedia(entry, text, options && options.signal, standby).then(function (processed) {
+          if (!entry && !filtered) return response;
+          return (master ? Promise.resolve(filtered) : processMedia(entry, text, options && options.signal, standby)).then(function (processed) {
             state.lastError = '';
             if (processed === text) return response;
             var headers = new scope.Headers(response.headers);

@@ -80,8 +80,8 @@
       var settings = Object.assign({}, init, { credentials: 'omit', signal: controller ? controller.signal : undefined });
       var result = options.fetch(address, settings).then(function (response) {
         if (!response.ok) {
-          if (response.status === 429) blockedUntil = now() + Math.max(60000, (Number(response.headers.get('retry-after')) || 60) * 1000);
-          if (response.status === 401 || response.status === 403) blockedUntil = now() + 300000;
+          if (address === GQL && response.status === 429) blockedUntil = now() + Math.max(60000, (Number(response.headers.get('retry-after')) || 60) * 1000);
+          if (address === GQL && (response.status === 401 || response.status === 403)) blockedUntil = now() + 300000;
           var error = new Error('Enhancement request failed (HTTP ' + response.status + ').'); error.status = response.status; throw error;
         }
         return response.json();
@@ -129,6 +129,28 @@
         }).catch(function () { return {}; });
         return Promise.all([globals, specific]).then(function (values) { return emoteMap([values[0], values[1].sharedEmotes, values[1].channelEmotes]); });
       },
+      extra: function (login, provider) {
+        var seven = provider === '7TV';
+        var base = seven ? 'https://7tv.io/v3/' : 'https://api.frankerfacez.com/v1/';
+        function read(path) { return request(base + path, {}).catch(function () { return {}; }); }
+        var globals = read(seven ? 'emote-sets/global' : 'set/global');
+        var local = channel(login).then(function (user) {
+          return user ? read((seven ? 'users/twitch/' : 'room/id/') + user.id) : {};
+        }).catch(function () { return {}; });
+        return Promise.all([globals, local]).then(function (results) {
+          var map = Object.create(null);
+          function add(item) {
+            if (!item || !/^[a-zA-Z0-9_-]+$/.test(item.id) || !item.name || /\s/.test(item.name)) return;
+            map[item.name] = { provider: provider, url: seven ? 'https://cdn.7tv.app/emote/' + item.id + '/2x.webp' :
+              'https://cdn.frankerfacez.com/emote/' + item.id + (item.urls && item.urls[2] ? '/2' : '/1') };
+          }
+          results.forEach(function (data) {
+            if (seven) ((data.emote_set || data).emotes || []).forEach(add);
+            else Object.keys(data.sets || {}).forEach(function (id) { (data.sets[id].emoticons || []).forEach(add); });
+          });
+          return map;
+        });
+      },
       points: function (login) {
         var auth = currentAuth();
         if (!auth || now() < blockedUntil) return Promise.resolve(0);
@@ -150,6 +172,7 @@
         var auth = currentAuth();
         if (!auth || now() < blockedUntil) return Promise.resolve(0);
         return gql(DROPS_QUERY, {}, true).then(function (data) {
+          if (options.progress && auth === currentAuth()) options.progress(data);
           var ids = claimableDrops(data);
           var count = 0;
           var chain = Promise.resolve();
@@ -172,8 +195,8 @@
   function install(scope) {
     if (scope.__twitchTVAddons) return scope.__twitchTVAddons;
     var document = scope.document;
-    var settings = { bttv: true, autoPoints: true, autoDrops: true };
-    var state = { version: '0.3.0', settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
+    var settings = { seven: false, ffz: false, progress: false, bttv: true, autoPoints: true, autoDrops: true };
+    var state = { version: '0.4.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
     scope.__twitchTVAddons = state;
     if (!document || typeof scope.fetch !== 'function') return state;
     var fetch = scope.fetch.bind(scope);
@@ -191,7 +214,20 @@
     var rewardBusy = false;
     function active() { return !stopped && !document.hidden; }
     function watching() { var video = document.querySelector('video'); return active() && !!video && !video.paused && !video.ended && video.readyState >= 2; }
-    var service = createService({ fetch: fetch, getAuth: function () { return authFromCookie(document.cookie); },
+    function enabled() { return settings.bttv || settings.seven || settings.ffz; }
+    var service = createService({ progress: function (data) {
+      var inventory = data && data.currentUser && data.currentUser.inventory;
+      var best = null;
+      ((inventory && inventory.dropCampaignsInProgress) || []).forEach(function (campaign) {
+        (campaign.timeBasedDrops || []).forEach(function (drop) {
+          var s = drop.self, total = drop.requiredMinutesWatched;
+          if (!s || s.isClaimed || s.hasPreconditionsMet === false || !total) return;
+          var minutes = Number(s.currentMinutesWatched) || 0;
+          if (!best || total - minutes < best.remaining) best = { remaining: total - minutes, label: minutes + '/' + total + ' min' };
+        });
+      });
+      state.progress = best ? best.label : 'No active Drop';
+    }, fetch: fetch, getAuth: function () { return authFromCookie(document.cookie); },
       getChannel: function () { return currentChannel; }, canClaim: function (kind) { return active() && (kind === 'points' ? settings.autoPoints : settings.autoDrops); }, AbortController: scope.AbortController,
       setTimeout: scope.setTimeout.bind(scope), clearTimeout: scope.clearTimeout.bind(scope) });
     function restore(span) {
@@ -222,7 +258,7 @@
       parts.forEach(function (part) {
         if (!part.emote) { wrapper.appendChild(document.createTextNode(part.text)); return; }
         var image = document.createElement('img');
-        image.src = part.emote.url; image.alt = part.text; image.title = 'BetterTTV: ' + part.text;
+        image.src = part.emote.url; image.alt = part.text; image.title = (part.emote.provider || 'BetterTTV') + ': ' + part.text;
         image.draggable = false; image.style.height = '1.5em'; image.style.width = 'auto'; image.style.maxWidth = '5em'; image.style.verticalAlign = 'middle';
         wrapper.appendChild(image);
       });
@@ -232,7 +268,7 @@
     }
     function renderChat() {
       renderTimer = null;
-      if (!settings.bttv || !chat || !active()) return;
+      if (!enabled() || !chat || !active()) return;
       var spans = chat.querySelectorAll('.r-1xq2hnv span,[data-a-target="chat-message-text"]');
       for (var i = 0; i < spans.length; i++) renderSpan(spans[i]);
     }
@@ -257,8 +293,13 @@
     }
     function refreshEmotes(login) {
       var ownGeneration = generation;
-      service.emotes(login).then(function (loaded) {
-        if (generation !== ownGeneration || !settings.bttv || stopped) return;
+      var requests = [];
+      if (settings.bttv) requests.push(service.emotes(login));
+      if (settings.seven) requests.push(service.extra(login, '7TV'));
+      if (settings.ffz) requests.push(service.extra(login, 'FrankerFaceZ'));
+      Promise.all(requests.map(function (p) { return p.catch(function () { return {}; }); })).then(function (maps) {
+        var loaded = Object.assign.apply(Object, [Object.create(null)].concat(maps));
+        if (generation !== ownGeneration || !enabled() || stopped) return;
         emotes = loaded; state.emotesLoaded = Object.keys(emotes).length; queueRender();
       }).catch(function () { /* Chat and playback remain usable if the emote service is unavailable. */ });
     }
@@ -272,13 +313,14 @@
         nextPoints = now + 5000; nextEmotes = now + 4000;
       }
       attachChat();
-      if (settings.bttv && login && now >= nextEmotes) { nextEmotes = now + 600000; refreshEmotes(login); }
-      if (rewardBusy || !authFromCookie(document.cookie)) return;
+      if (enabled() && login && now >= nextEmotes) { nextEmotes = now + 600000; refreshEmotes(login); }
+      if (!authFromCookie(document.cookie)) { state.progress = ''; return; }
+      if (rewardBusy) return;
       var job = null;
       if (settings.autoPoints && login && watching() && now >= nextPoints) {
         nextPoints = now + 60000;
         job = service.points(login).then(function (count) { state.pointBonusesClaimed += count; });
-      } else if (settings.autoDrops && now >= nextDrops) {
+      } else if ((settings.autoDrops || settings.progress) && now >= nextDrops) {
         nextDrops = now + 120000;
         job = service.drops().then(function (count) { state.dropsClaimed += count; });
       }
@@ -288,8 +330,13 @@
       }
     }
     state.configure = function (values) {
+      var changed = ['bttv','seven','ffz'].some(function (key) { return typeof values[key] === 'boolean' && settings[key] !== values[key]; });
+      if (changed) {
+        generation++; nextEmotes = 0; emotes = Object.create(null); state.emotesLoaded = 0;
+        if (chat) Array.prototype.forEach.call(chat.querySelectorAll('[data-bttv-text-host]'), restore);
+      }
       Object.keys(settings).forEach(function (key) { if (typeof values[key] === 'boolean') settings[key] = values[key]; });
-      if (!settings.bttv && chat) Array.prototype.forEach.call(chat.querySelectorAll('[data-bttv-text-host]'), restore);
+      if (!enabled() && chat) Array.prototype.forEach.call(chat.querySelectorAll('[data-bttv-text-host]'), restore);
       else queueRender();
     };
     var timer = scope.setInterval(function () { try { tick(); } catch (error) { state.lastError = 'An optional enhancement is unavailable.'; } }, 2000);

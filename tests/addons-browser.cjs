@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const { browserOptions } = require('../scripts/preview.cjs');
 
 (async () => {
-  const browser = await chromium.launch({ ...browserOptions(), headless: true });
+  const browser = await chromium.launch({ ...browserOptions(), args: ['--mute-audio'], headless: true });
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
     await context.addCookies([{ name: 'auth-token', value: 'browser-fixture-only', domain: 'lg.tv.twitch.tv', path: '/', secure: true }]);

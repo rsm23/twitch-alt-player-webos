@@ -1,6 +1,6 @@
 {
   "name": "twitch-alt-player-webos",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "private": true,
   "description": "Twitch TV interface with a local alternate live playback adapter for LG webOS",
   "scripts": {
@@ -10,11 +10,11 @@
     "homebrew:publish": "node scripts/homebrew-publish.cjs",
     "package": "npm run build && ares-package dist/app --no-minify -o artifacts",
     "test": "node --test tests/*.test.cjs",
-    "test:browser": "node tests/addons-browser.cjs",
+    "test:browser": "npm run build && node tests/controls-browser.cjs && node tests/addons-browser.cjs",
     "tv": "node scripts/tv.cjs"
   },
   "devDependencies": {
-    "ssh2": "1.17.0",
-    "playwright": "1.58.2"
+    "playwright": "1.58.2",
+    "ssh2": "1.17.0"
   }
 }

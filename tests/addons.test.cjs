@@ -93,7 +93,7 @@ test('installing the optional module does not replace playback, network, worker 
   const scope={fetch,XMLHttpRequest:XHR,Worker:worker,document:{cookie:'',hidden:false,querySelector:()=>null},location:{pathname:'/directory'},
     AbortController,setTimeout,clearTimeout,setInterval:()=>42,clearInterval:()=>{},addEventListener:name=>events.push(name)};
   const state=addons.install(scope);assert.equal(scope.fetch,fetch);assert.equal(scope.XMLHttpRequest,XHR);assert.equal(scope.Worker,worker);
-  assert.deepEqual(events,['pagehide']);assert.deepEqual(state.settings,{bttv:true,autoPoints:true,autoDrops:true});
+  assert.deepEqual(events,['pagehide']);assert.deepEqual(state.settings,{seven:false,ffz:false,progress:false,bttv:true,autoPoints:true,autoDrops:true});
   assert.equal(addons.install(scope),state);assert.equal(JSON.stringify(state).includes('OAuth'),false);state.stop();
 });
 test('add-on requests keep their own transport when the player installs a fetch hook afterward',async()=>{
@@ -104,4 +104,21 @@ test('add-on requests keep their own transport when the player installs a fetch 
   const originalNow=Date.now;
   try{const future=originalNow()+6000;Date.now=()=>future;tick();await new Promise(resolve=>setImmediate(resolve));assert.equal(intercepted,0);assert.ok(calls.some(c=>c.address.includes('betterttv.net')));}
   finally{Date.now=originalNow;state.stop();}
+});
+test('progress can be read with claims disabled',async()=>{
+ let progress;
+ const {service,calls}=fixture({canClaim:()=>false,progress:data=>{progress=data;}});
+ assert.equal(await service.drops(),0);
+ assert.ok(progress.currentUser.inventory);
+ assert.equal(calls.length,1);
+});
+test('third-party channel emotes use fixed CDNs and anonymous requests',async()=>{
+ const {service}=fixture({fetch:async(url,init)=>{
+ if(url.includes('gql.twitch.tv'))return Response.json({data:{user:{id:'123'}}});
+ assert.equal(init.credentials,'omit');assert.ok(!init.headers?.Authorization);
+ if(url.includes('7tv.io'))return Response.json({emote_set:{emotes:[{id:'abc',name:'Seven'}]}});
+ return Response.json({sets:{1:{emoticons:[{id:222,name:'Frank',urls:{2:'untrusted'}}]}}});
+ }});
+ assert.equal((await service.extra('example','7TV')).Seven.url,'https://cdn.7tv.app/emote/abc/2x.webp');
+ assert.equal((await service.extra('example','FrankerFaceZ')).Frank.url,'https://cdn.frankerfacez.com/emote/222/2');
 });

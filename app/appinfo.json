@@ -1,6 +1,6 @@
 {
   "id": "org.twitch.altplayer.tv",
-  "version": "0.3.3",
+  "version": "0.4.0",
   "vendor": "Local homebrew",
   "type": "web",
   "main": "index.html",
