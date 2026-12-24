@@ -158,3 +158,22 @@ test('fixed quality chooses a lower available rendition and Auto restores the ma
  assert.equal(await state.secondary('second'),backupURL);
  await assert.rejects(state.secondary('../other'));
 });
+test('Audio only selects the audio_only rendition and per-channel ad bypass skips alternate fetches',async()=>{
+ const {scope,controls}=environment(),original=scope.fetch;
+ const audioURL='https://video.test/audio.m3u8';
+ const audioMaster='#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=128000,CODECS="mp4a.40.2",VIDEO="audio_only"\n'+audioURL+'\n';
+ const combined=master+audioMaster.slice(8);
+ scope.fetch=(address,...args)=>address===live?Promise.resolve(new Response(combined)):original(address,...args);
+ const state=adapter.install(scope);
+ state.quality=()=>'Audio only';
+ assert.equal(await (await scope.fetch(live)).text(),audioMaster);
+ state.quality=()=>'Auto';
+ state.shouldHandle=ch=>ch!=='twitch';
+ const beforeTokens=state.tokenRequests;
+ await scope.fetch(live);
+ assert.equal(state.tokenRequests,beforeTokens);
+ controls.ad=true;
+ const bypassed=await (await scope.fetch(normalURL)).text();
+ assert.match(bypassed,/stitched-ad/);
+ assert.equal(state.mode,'normal');
+});

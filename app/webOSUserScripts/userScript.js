@@ -35,11 +35,15 @@
     var media = Object.create(null);
     var sessions = [];
     var state = {
-      version: '0.2.1', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
+      version: '0.5.0', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
       adBreaks: 0, returnsToNormal: 0, normalHeight: 0, alternateHeight: 0, lastError: '', events: [],
+      shouldHandle: null,
       disable: function () { state.enabled = false; cached = null; },
       enable: function () { state.enabled = true; }
     };
+    function handling(channel) {
+      return state.enabled && (!state.shouldHandle || state.shouldHandle(channel));
+    }
     scope.__twitchAltPlayer = state;
     if (!hls || typeof originalFetch !== 'function') { state.lastError = 'Playback adapter dependencies are unavailable.'; return state; }
 
@@ -152,13 +156,16 @@
         Object.keys(media).forEach(function (key) { if (media[key].session === removed) delete media[key]; });
       }
       state.normalHeight = Math.max.apply(null, variants.map(function (variant) { return variant.height; }));
-      backupVariants(session).catch(function () {});
+      if (handling(channel)) backupVariants(session).catch(function () {});
       var choice = state.quality && state.quality(channel);
       if (!choice || choice === 'Auto') return text;
       var video = variants.filter(function (v) { return v.height; }).sort(function (a,b) { return b.height - a.height || b.bandwidth - a.bandwidth; });
-      if (!video.length) return text;
-      var selected = choice === 'Source' ? video.find(function (v) { return v.name === 'chunked'; }) || video[0] :
-        video.find(function (v) { return v.height <= parseInt(choice, 10); }) || video[video.length - 1];
+      var selected = choice === 'Audio only'
+        ? variants.find(function (v) { return v.name === 'audio_only' || v.height === 0; }) || video[video.length - 1]
+        : !video.length ? null
+        : choice === 'Source' ? video.find(function (v) { return v.name === 'chunked'; }) || video[0]
+        : video.find(function (v) { return v.height <= parseInt(choice, 10); }) || video[video.length - 1];
+      if (!selected) return text;
       var index = -1, skip = false;
       return text.split(/\r?\n/).filter(function (line) {
         if (line.indexOf('#EXT-X-STREAM-INF:') === 0) { skip = variants[++index] !== selected; return !skip; }
@@ -172,6 +179,10 @@
       state.normalRequests++;
       state.normalHeight = entry.variant.height;
       state.bandwidth = entry.variant.bandwidth;
+      if (!handling(entry.session.channel)) {
+        changeMode('normal');
+        return Promise.resolve(text);
+      }
       if (hls.tailIsAd(normal)) {
         return (standby || getBackup(entry.session, entry.variant, signal)).then(function (alternate) {
           var result = entry.timeline.update(alternate, 'alternate');
@@ -188,7 +199,7 @@
     function fetchManifest(address, options) {
       var entry = media[address];
       // Fetch both live playlists in parallel, so an ad does not add serial network round trips.
-      var standby = entry ? getBackup(entry.session, entry.variant, options && options.signal) : null;
+      var standby = entry && handling(entry.session.channel) ? getBackup(entry.session, entry.variant, options && options.signal) : null;
       if (standby) standby.catch(function () {});
       return originalFetch.call(scope, address, options).then(function (response) {
         if (!response.ok) return response;

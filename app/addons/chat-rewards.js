@@ -141,7 +141,8 @@
           var map = Object.create(null);
           function add(item) {
             if (!item || !/^[a-zA-Z0-9_-]+$/.test(item.id) || !item.name || /\s/.test(item.name)) return;
-            map[item.name] = { provider: provider, url: seven ? 'https://cdn.7tv.app/emote/' + item.id + '/2x.webp' :
+            var animated = seven ? !!(item.animated || (item.data && item.data.animated)) : !!item.animated;
+            map[item.name] = { provider: provider, animated: animated, url: seven ? 'https://cdn.7tv.app/emote/' + item.id + '/2x.webp' :
               'https://cdn.frankerfacez.com/emote/' + item.id + (item.urls && item.urls[2] ? '/2' : '/1') };
           }
           results.forEach(function (data) {
@@ -167,6 +168,40 @@
             }).then(function (success) { return success ? 1 : 0; });
           });
         }).then(function (count) { return count || 0; });
+      },
+      liveStatus: function (logins) {
+        if (!Array.isArray(logins) || now() < blockedUntil) return Promise.resolve({});
+        var clean = [];
+        logins.forEach(function (name) {
+          var lower = typeof name === 'string' ? name.toLowerCase() : '';
+          if (/^[a-z0-9_]{1,25}$/.test(lower) && clean.indexOf(lower) < 0 && clean.length < 20) clean.push(lower);
+        });
+        if (!clean.length) return Promise.resolve({});
+        var defs = [], fields = [], vars = {};
+        clean.forEach(function (name, i) {
+          defs.push('$l' + i + ': String!');
+          fields.push('u' + i + ': user(login: $l' + i + ') { login stream { id viewersCount game { name } } }');
+          vars['l' + i] = name;
+        });
+        var query = 'query TVAddonLive(' + defs.join(', ') + ') { ' + fields.join(' ') + ' }';
+        return request(GQL, {
+          method: 'POST',
+          headers: { 'Client-ID': CLIENT_ID, 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify({ query: query, variables: vars })
+        }).then(function (result) {
+          var data = result && result.data;
+          var map = {};
+          clean.forEach(function (name, i) {
+            var user = data && data['u' + i];
+            var stream = user && user.stream;
+            map[name] = {
+              live: !!(stream && stream.id),
+              viewers: stream && typeof stream.viewersCount === 'number' ? stream.viewersCount : 0,
+              game: (stream && stream.game && stream.game.name) || ''
+            };
+          });
+          return map;
+        });
       },
       drops: function () {
         var auth = currentAuth();
@@ -195,8 +230,8 @@
   function install(scope) {
     if (scope.__twitchTVAddons) return scope.__twitchTVAddons;
     var document = scope.document;
-    var settings = { seven: false, ffz: false, progress: false, bttv: true, autoPoints: true, autoDrops: true };
-    var state = { version: '0.4.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
+    var settings = { seven: false, ffz: false, progress: false, bttv: true, autoPoints: true, autoDrops: true, animatedEmotes: true };
+    var state = { version: '0.5.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
     scope.__twitchTVAddons = state;
     if (!document || typeof scope.fetch !== 'function') return state;
     var fetch = scope.fetch.bind(scope);
@@ -244,9 +279,9 @@
       var nodes = Array.prototype.slice.call(span.childNodes);
       if (nodes.some(function (node) { return node.nodeType !== 3 && (!record || node !== record.wrapper); })) { restore(span); return; }
       var text = nodes.filter(function (node) { return node.nodeType === 3; }).map(function (node) { return node.data; }).join('');
-      if (record && record.text === text && record.emotes === emotes && record.wrapper.parentNode === span) return;
+      if (record && record.text === text && record.emotes === emotes && record.animatedEmotes === settings.animatedEmotes && record.wrapper.parentNode === span) return;
       var parts = tokenize(text, emotes);
-      if (!parts.some(function (part) { return !!part.emote; })) { restore(span); return; }
+      if (!parts.some(function (part) { return !!part.emote && (settings.animatedEmotes || !part.emote.animated); })) { restore(span); return; }
       var fontSize = record ? record.fontSize : span.style.fontSize;
       var font = record ? record.font : scope.getComputedStyle(span).font;
       var displaySize = record ? record.displaySize : scope.getComputedStyle(span).fontSize;
@@ -256,13 +291,13 @@
       wrapper.setAttribute('data-twitch-addon', 'bttv'); wrapper.setAttribute('aria-hidden', 'true');
       wrapper.style.font = font; wrapper.style.fontSize = displaySize; wrapper.style.lineHeight = lineHeight;
       parts.forEach(function (part) {
-        if (!part.emote) { wrapper.appendChild(document.createTextNode(part.text)); return; }
+        if (!part.emote || (!settings.animatedEmotes && part.emote.animated)) { wrapper.appendChild(document.createTextNode(part.text)); return; }
         var image = document.createElement('img');
         image.src = part.emote.url; image.alt = part.text; image.title = (part.emote.provider || 'BetterTTV') + ': ' + part.text;
         image.draggable = false; image.style.height = '1.5em'; image.style.width = 'auto'; image.style.maxWidth = '5em'; image.style.verticalAlign = 'middle';
         wrapper.appendChild(image);
       });
-      records.set(span, { text: text, emotes: emotes, wrapper: wrapper, fontSize: fontSize, font: font, displaySize: displaySize, lineHeight: lineHeight });
+      records.set(span, { text: text, emotes: emotes, animatedEmotes: settings.animatedEmotes, wrapper: wrapper, fontSize: fontSize, font: font, displaySize: displaySize, lineHeight: lineHeight });
       span.appendChild(wrapper); span.style.fontSize = '0px'; span.setAttribute('data-bttv-text-host', '');
       state.messagesDecorated++;
     }
@@ -329,11 +364,17 @@
         job.then(function () { rewardBusy = false; state.lastError = ''; }, function () { rewardBusy = false; state.lastError = 'Reward request unavailable; it will retry later.'; });
       }
     }
+    state.liveStatus = function (logins) {
+      return service.liveStatus(logins).catch(function () { return {}; });
+    };
     state.configure = function (values) {
       var changed = ['bttv','seven','ffz'].some(function (key) { return typeof values[key] === 'boolean' && settings[key] !== values[key]; });
+      var animChanged = typeof values.animatedEmotes === 'boolean' && settings.animatedEmotes !== values.animatedEmotes;
       if (changed) {
         generation++; nextEmotes = 0; emotes = Object.create(null); state.emotesLoaded = 0;
         if (chat) Array.prototype.forEach.call(chat.querySelectorAll('[data-bttv-text-host]'), restore);
+      } else if (animChanged && chat) {
+        Array.prototype.forEach.call(chat.querySelectorAll('[data-bttv-text-host]'), restore);
       }
       Object.keys(settings).forEach(function (key) { if (typeof values[key] === 'boolean') settings[key] = values[key]; });
       if (!enabled() && chat) Array.prototype.forEach.call(chat.querySelectorAll('[data-bttv-text-host]'), restore);

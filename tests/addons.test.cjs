@@ -93,7 +93,7 @@ test('installing the optional module does not replace playback, network, worker 
   const scope={fetch,XMLHttpRequest:XHR,Worker:worker,document:{cookie:'',hidden:false,querySelector:()=>null},location:{pathname:'/directory'},
     AbortController,setTimeout,clearTimeout,setInterval:()=>42,clearInterval:()=>{},addEventListener:name=>events.push(name)};
   const state=addons.install(scope);assert.equal(scope.fetch,fetch);assert.equal(scope.XMLHttpRequest,XHR);assert.equal(scope.Worker,worker);
-  assert.deepEqual(events,['pagehide']);assert.deepEqual(state.settings,{seven:false,ffz:false,progress:false,bttv:true,autoPoints:true,autoDrops:true});
+  assert.deepEqual(events,['pagehide']);assert.deepEqual(state.settings,{seven:false,ffz:false,progress:false,bttv:true,autoPoints:true,autoDrops:true,animatedEmotes:true});
   assert.equal(addons.install(scope),state);assert.equal(JSON.stringify(state).includes('OAuth'),false);state.stop();
 });
 test('add-on requests keep their own transport when the player installs a fetch hook afterward',async()=>{
@@ -116,9 +116,26 @@ test('third-party channel emotes use fixed CDNs and anonymous requests',async()=
  const {service}=fixture({fetch:async(url,init)=>{
  if(url.includes('gql.twitch.tv'))return Response.json({data:{user:{id:'123'}}});
  assert.equal(init.credentials,'omit');assert.ok(!init.headers?.Authorization);
- if(url.includes('7tv.io'))return Response.json({emote_set:{emotes:[{id:'abc',name:'Seven'}]}});
- return Response.json({sets:{1:{emoticons:[{id:222,name:'Frank',urls:{2:'untrusted'}}]}}});
+ if(url.includes('7tv.io'))return Response.json({emote_set:{emotes:[{id:'abc',name:'Seven',data:{animated:true}}]}});
+ return Response.json({sets:{1:{emoticons:[{id:222,name:'Frank',animated:false,urls:{2:'untrusted'}}]}}});
  }});
- assert.equal((await service.extra('example','7TV')).Seven.url,'https://cdn.7tv.app/emote/abc/2x.webp');
- assert.equal((await service.extra('example','FrankerFaceZ')).Frank.url,'https://cdn.frankerfacez.com/emote/222/2');
+ const seven=await service.extra('example','7TV');
+ assert.equal(seven.Seven.url,'https://cdn.7tv.app/emote/abc/2x.webp');
+ assert.equal(seven.Seven.animated,true);
+ const ffz=await service.extra('example','FrankerFaceZ');
+ assert.equal(ffz.Frank.url,'https://cdn.frankerfacez.com/emote/222/2');
+ assert.equal(ffz.Frank.animated,false);
+});
+test('liveStatus queries Twitch anonymously and validates channel logins',async()=>{
+ const calls=[];
+ const {service}=fixture({fetch:async(url,init)=>{
+ calls.push({url,init});
+ assert.equal(init.credentials,'omit');assert.ok(!init.headers?.Authorization);
+ const body=JSON.parse(init.body);
+ assert.deepEqual(body.variables,{l0:'alice',l1:'bob'});
+ return Response.json({data:{u0:{login:'alice',stream:{id:'99',viewersCount:2450,game:{name:'Chess'}}},u1:{login:'bob',stream:null}}});
+ }});
+ const status=await service.liveStatus(['Alice','bob','alice','../bad','']);
+ assert.deepEqual(status,{alice:{live:true,viewers:2450,game:'Chess'},bob:{live:false,viewers:0,game:''}});
+ assert.equal(calls.length,1);
 });

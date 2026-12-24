@@ -2,13 +2,13 @@
 
 <img src="app/largeIcon-v033.png" width="100" height="100" align="right" alt="No Ads Purple icon">
 
-No Ads Purple is an unofficial Twitch player for LG TVs. It keeps Twitch’s TV interface and remote controls, switches to an alternate stream during detected ad breaks and returns to your selected quality afterward. It also adds BetterTTV emotes and automatically claims available channel-point bonuses and eligible earned Drops.
+No Ads Purple is an unofficial Twitch player for LG TVs. It keeps Twitch’s TV interface and remote controls, switches to an alternate stream during detected ad breaks and returns to your selected quality afterward. It also adds BetterTTV, 7TV and FrankerFaceZ emotes, automatic channel-point bonus and Drop claims, remote-controlled playback and chat customization, live favorite channel surfing, audio/video adjustments and experimental multiview.
 
 Ad handling depends on Twitch making an alternate stream available. In-stream sponsorships remain part of the broadcast.
 
-## What's new in 0.4.0
+## Features and options (0.5.0)
 
-**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [0.4.0 IPK](artifacts/org.twitch.altplayer.tv_0.4.0_all.ipk) and the installation instructions below.
+**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [0.5.0 IPK](artifacts/org.twitch.altplayer.tv_0.5.0_all.ipk) and the installation instructions below.
 
 ### Remote shortcuts
 
@@ -20,48 +20,76 @@ Ad handling depends on Twitch making an alternate stream available. In-stream sp
 | Blue | Open settings |
 | Hold OK | Open settings even after reassigning Blue |
 | Hold Back | Return to Twitch Home |
+| `CH+` / `CH-` | Surf forward or backward through live pinned favorites (falls back to all pins or recent channels) |
+| Number keys `1`–`9` | Jump directly to pinned favorite #1–#9 |
+| Rewind / Fast-Forward | Skip backward or forward by the configured VOD skip step on recorded videos and clips |
 
-In **Remote**, assign any color to Settings, Chat, Previous, Quality, Channels, Audio only, Switch audio, Statistics or Off. Off leaves the key to Twitch. Some remotes and webOS versions reserve buttons or handle holds themselves. Text fields use the TV keyboard.
+In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, **Quality**, **Channels**, **Audio only**, **Switch audio**, **Swap streams**, **Night audio**, **Night dim**, **Ad block**, **Statistics** or **Off**. Off leaves the key to Twitch. You can also toggle **CH+/CH- favorite surfing** and **Number keys 1–9 pins** independently. Some remotes and webOS versions reserve buttons or handle holds themselves. Text fields use the TV keyboard.
 
 ### Playback
 
 | Option | What it does |
 | --- | --- |
-| Quality | **Auto** keeps Twitch's full adaptive list. Source chooses the original rendition when available. 1080p, 720p and 480p choose the highest available resolution at or below that target, falling back to the lowest video rendition. |
+| Quality | **Auto** keeps Twitch's full adaptive list. **Source** chooses the original rendition when available. **1080p**, **720p** and **480p** choose the highest available resolution at or below that target, falling back to the lowest video rendition. **Audio only** selects Twitch's `audio_only` HLS rendition (falling back to the lowest video rendition if unavailable). |
 | Apply & reopen stream | Reloads the channel with the saved quality. Otherwise the change takes effect on the next live stream load. Return to Auto to restore all native choices. |
+| Ad handling | On by default. Turn off globally, or override per channel when a channel profile is active, to pass Twitch's live stream through unmodified. |
+| Ad-break indicator | On by default. Shows a brief toast and subtle HUD badge when switching to the alternate stream during an ad break and when normal quality resumes. |
 | Smart quality | Off by default. After six stalled checks above 480p, reload at 720p or 480p. Retry the preferred quality after three minutes and at least a minute of steady playback. Reloads briefly interrupt viewing. |
 | Auto recovery | On by default. Reopen after 15 stalled checks or a player error. Automatic retries are spaced at least a minute apart and suspended in settings, audio-only mode and multiview. |
 | Live delay | Normal leaves timing to Twitch. Low seeks toward two seconds behind the seekable edge. Stable aims for nine seconds of headroom. These are targets for seekable live streams. Low may buffer more. |
+| Low-bandwidth audio | On by default. When opening **Audio only** while watching a channel, switches the HLS stream to Twitch's `audio_only` rendition and covers the screen in black, restoring video when you press a key or click. Turn off for an instant black-screen cover without reloading. |
+| VOD speed | Adjusts playback speed (`0.75×`, `1×`, `1.25×`, `1.5×`, `2×`) for recorded VODs and clips. Live streams stay at `1×`. |
+| VOD skip (sec) | Sets the jump interval (`10`, `30` or `60` seconds) for the remote Rewind/Fast-Forward keys and the in-menu **Skip back** / **Skip forward** controls on VODs and clips. |
+| When stream ends | Choose **Stay**, **Next live favorite** or **Following**. After a live stream ends, displays an 8-second cancelable countdown (press any key to cancel) before switching. |
 | Statistics | Show decoded dimensions, estimated FPS, nominal normal-stream bitrate, buffer and distance from the seekable edge. Edge distance excludes broadcast and network delay upstream. |
 | Sleep timer | Pause the main player, close the second stream and black out the screen after 15, 30, 60, 90 or a custom 1–1,440 minutes. Choose Cancel timer to clear it. The TV stays on. |
-| Audio only | From the main settings menu, cover playback with a black screen. Press a key or click to return. Video decoding and bandwidth use continue. |
+| Audio only | From the main settings menu or shortcut, blacks out the screen (and switches to Twitch's `audio_only` HLS rendition when **Low-bandwidth audio** is on). Press a key or click to return. |
+
+### Video & Audio
+
+| Option | What it does |
+| --- | --- |
+| Night audio | Dynamic range compressor (**Off**, **Normal**, **Strong**) using Web Audio to level loud spikes and quiet voices without changing the TV's volume. Created lazily only when enabled. |
+| Volume boost % | Software gain boost (`100%`–`200%`) for quiet broadcasts. |
+| Screen dim % | Software dark overlay (`100%` down to `25%`) that dims the broadcast and Twitch interface for dark-room OLED viewing while keeping No Ads Purple menus readable. |
+| Video fit | Adjusts framing of the main player: **Fit** (native 16:9), **Fill** (`object-fit: cover` for letterboxed/ultrawide broadcasts), **Zoom 110%** or **Zoom 125%**. |
 
 ### Channels and startup
 
-- **Channels** lists pinned favorites first, followed by up to 12 recent channels. Pin or unpin the current channel, jump to the previous one, open a channel or clear recent history.
-- Turn on **Remember for** while watching to give that streamer separate quality, chat visibility and volume settings. Set channel volume in 10% steps. These controls affect the player, leaving the TV's master volume alone. Disable the profile to use global quality and chat settings again.
+- **Channels** lists pinned favorites first (numbered `1`–`9` for direct keypad access), followed by up to 12 recent channels. Live status, viewer counts and current game/category are fetched anonymously and sorted live-first. Use **Refresh live status** to update immediately, pin/unpin the current channel, jump to the previous channel or clear recent history.
+- Turn on **Remember for** while watching to give that streamer separate quality, chat visibility, channel volume (in 10% steps) and **Channel ad handling** overrides. These controls affect the player, leaving the TV's master volume alone. Disable the profile to return to global settings.
 - **Preferences → Start on** offers Home, Following or Last channel for a fresh session. Following requires sign-in. Direct channel launches take precedence.
 - **Dim idle overlays** fades chat, statistics and settings after one minute of inactivity. Remote or pointer input restores them. This is an optional OLED precaution.
 - **Update alerts** checks the public GitHub download repository on launch at most once per day when enabled. **Check for updates** runs a manual check. Install updates through Homebrew Channel.
+- **Reset all settings** (two-step confirmation) clears all saved No Ads Purple options, pins, recent history and channel profiles back to defaults without signing you out of Twitch.
 
 ### Chat and rewards
 
-- **Show chat** controls visibility of Twitch's existing panel. Open chat in Twitch first if it hasn't been loaded. Use native sizing or 22, 28, 34 or 40 px text, 30–100% opacity, native width or 20–40% of the screen and native, left or right placement.
+- **Show chat** controls visibility of Twitch's existing panel. Open chat in Twitch first if it hasn't been loaded.
+- **Floating overlay** floats chat on top of full-width 16:9 video with a translucent dark backdrop instead of shrinking the stream.
+- Customize **Text size** (`Native`, `22`, `28`, `34`, `40` px), **Opacity %** (`30%`–`100%`), **Width** (`Native` or `20%`–`40%`) and **Position** (`Native`, `Left`, `Right`).
 - Enable **BetterTTV**, **7TV** and **FrankerFaceZ** independently for global and channel emotes. BetterTTV starts enabled. For duplicate codes, FrankerFaceZ takes priority over 7TV, then BetterTTV.
-- Hide repeated text among visible messages, messages with six or more images, common bots (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot and Wizebot) or messages containing comma-separated blocked terms. Matching ignores case. Filters affect only this TV.
+- **Animated emotes** (on by default) can be turned off to display animated third-party emotes as plain text codes, reducing motion and CPU load on older TVs.
+- Chat filters include **Mods & VIPs only** (for high-volume chats), **Hide sub & gift notices**, **Hide common bots** (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot and Wizebot), **Hide repeats**, **Hide emote spam** (six or more images), comma-separated **Blocked words** and comma-separated **Blocked users**. Matching ignores case and affects only this TV.
 - **Rewards** has separate switches for bonus point claims, earned Drop claims and successful claim notifications, all on by default. **Drop progress** shows watched and required minutes for the eligible unclaimed inventory item closest to completion. The item can belong to another channel. Progress works with automatic claims disabled.
 
 ### Multiview (experimental)
 
 1. Start a live channel, then open **Multiview**.
-2. Choose **Picture in picture** or **Split**. Pick a favorite or recent channel, or enter a second Twitch login.
-3. The second player starts muted. Use **Listen to** or assign **Switch audio** to a color button to swap sound. **Stop second stream** restores the main view and its prior mute state.
+2. Choose **Layout** (**Picture in picture** or **Split**), **PiP corner** (Bottom right, Top right, Bottom left, Top left) and **PiP size** (Small, Medium, Large).
+3. Pick a favorite or recent channel (live channels appear first with viewer counts) or enter a second Twitch login.
+4. The second player starts muted. Use **Listen to** or assign **Switch audio** to a color button to cycle audio between **Main**, **Second** and **Both**. A glowing purple border highlights whichever stream(s) currently have active audio.
+5. Use **Swap Main ↔ Second** (or assign **Swap streams** to a color button) to trade the primary and secondary channels while preserving layout. **Stop second stream** restores the main view and its prior mute state.
 
-The second player requests an H.264 rendition near 480p. This requires native HLS playback, sufficient bandwidth and two simultaneous video decoders. If startup fails, the app removes the second player. Main-stream quality controls and automatic ad handoffs apply to the primary player. Switching the primary channel ends multiview.
+The second player requests an H.264 rendition near 480p. This requires native HLS playback, sufficient bandwidth and two simultaneous video decoders. If startup fails, the app removes the second player. Main-stream quality controls and automatic ad handoffs apply to the primary player. Switching the primary channel manually ends multiview.
+
+### Diagnostics
+
+Open **Diagnostics** from the main settings menu to inspect live runtime state from the couch without a web inspector: app version, active/bypassed ad handling state, current stream mode (`normal` / `alternate`), ad breaks handled and restored, normal/alternate stream resolutions, loaded and decorated emote counts, claimed point/Drop counts and any last error message.
 
 ### Data and compatibility
 
-Settings, pins, recent channels, blocked terms and profiles live in Twitch TV's local browser storage on this TV and can be shared by viewers using the same app. Clearing site data can erase them. Enabled emote providers receive anonymous API and image requests, including channel identifiers for channel sets. Update checks contact GitHub. Twitch credentials stay out of those requests. Twitch can change its routes, chat markup, media behavior or service responses independently of this app.
+Settings, pins, recent channels, blocked terms/users and profiles live in Twitch TV's local browser storage on this TV and can be shared by viewers using the same app. Clearing site data can erase them. Enabled emote providers receive anonymous API and image requests, including channel identifiers for channel sets. Live status lookups use anonymous Twitch GraphQL requests without cookies or OAuth tokens. Update checks contact GitHub. Twitch credentials stay out of those requests. Web Audio processing (`Night audio` / `Volume boost`) depends on the TV browser permitting `createMediaElementSource` for the stream. Twitch can change its routes, chat markup, media behavior or service responses independently of this app.
 
 ## Install with webOS Homebrew Channel
 
@@ -117,7 +145,7 @@ Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid
 If you have the webOS CLI and a configured device, run these commands from a checkout of this repository. Replace `YOUR_DEVICE` with the device name. The second command launches the app.
 
 ```powershell
-ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.4.0_all.ipk
+ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.5.0_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
@@ -199,7 +227,7 @@ window.__twitchTVAddons.configure({ bttv: true, autoPoints: true, autoDrops: tru
 
 ## Verification and limits
 
-The 0.4.0 browser fixtures exercise the assembled script with simulated remote input, local settings, filters, favorites, a timer and mocked secondary playback. Unit tests cover quality selection, additional emote providers and progress without claims. Physical LG remote behavior, real simultaneous decoding, live latency and recovery, account-specific rewards and third-party service availability still need verification on a TV. The hardware results below refer to earlier versions.
+The 0.5.0 browser fixtures exercise the assembled script with simulated remote input, local settings, ad-block bypass and indicators, floating overlay chat, advanced filters (bots, Mods/VIPs, blocked users, notices), live-status favorite sorting, `CH+`/`CH-` and `1`–`9` shortcuts, night dim and video fit, VOD speed/skip, diagnostics, reset, timer and mocked multiview (PiP corner/size, Main/Second/Both audio, Swap). Unit tests cover quality selection (including `audio_only`), per-channel ad-block bypass, anonymous live status queries, animated emote controls, additional emote providers and progress without claims. Physical LG remote behavior, Web Audio CORS handling on TV firmware, real simultaneous decoding, live latency and recovery, account-specific rewards and third-party service availability still need verification on a TV. The hardware results below refer to earlier versions.
 
 The automated checks cover the existing playback behavior plus add-on transport isolation, emote token parsing, signed-out sessions, bonus eligibility, earned Drop eligibility, duplicate claims, stale channel/authentication changes, claim failures and rate limiting. `npm run test:browser` verifies emote rendering, native text-node identity across React-style updates, preserved focus/network APIs, reversible emote display and mocked point/Drop claims. It performs no claims against a real account.
 
