@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { browserOptions } = require('../scripts/preview.cjs');
+const { disableBackHistoryAPI: manualBack, version } = require('../dist/app/appinfo.json');
 (async () => {
   const browser = await chromium.launch({ ...browserOptions(), args: ['--mute-audio'], headless: true });
   try {
@@ -95,6 +96,59 @@ const { browserOptions } = require('../scripts/preview.cjs');
     assert.equal(await page.evaluate(() => __twitchAltPlayer.quality('example')), 'Source');
     await page.reload();
     assert.equal(await page.evaluate(() => __twitchAltPlayer.quality('example')), 'Source');
+
+    // webOS either performs system Back or delivers remote key 461 depending on the installed manifest.
+    await page.evaluate(() => {
+      window.backEvents = [];
+      window.PalmSystem = { platformBack: () => backEvents.push('platform') };
+      window.addEventListener('keydown', (event) => {
+        if (event.keyCode !== 461) return;
+        backEvents.push(event.type);
+        if (window.twitchHandlesBack) event.preventDefault();
+      });
+      window.addEventListener('keyup', (event) => {
+        if (event.keyCode === 461) backEvents.push(event.type);
+      });
+    });
+    const returnKey = (options = {}) =>
+      page.evaluate(({ manualBack, options }) => {
+        if (!manualBack) return PalmSystem.platformBack();
+        const key = { keyCode: 461, bubbles: true, cancelable: true };
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', key));
+        if (options.repeat) {
+          document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { ...key, repeat: true }));
+        }
+        document.activeElement.dispatchEvent(new KeyboardEvent('keyup', key));
+      }, { manualBack, options });
+    const settings = page.locator('#purple-panel');
+    await sendKey(406);
+    await click('Playback');
+    await returnKey({ repeat: true });
+    assert.equal(await settings.getByRole('button', { name: /Video & Audio/ }).isVisible(), true,
+      'Return from Playback should go back one level to Settings');
+    await returnKey({ repeat: true });
+    assert.equal(await settings.isVisible(), false, 'Return should close Settings');
+    assert.equal(page.url(), 'https://lg.tv.twitch.tv/example');
+    assert.deepEqual(await page.evaluate(() => backEvents), [], 'Settings must consume the whole Return press');
+
+    await sendKey(406);
+    await click('Playback');
+    await click('Custom spoiler words');
+    await settings.locator('input').fill('unsaved draft');
+    await returnKey();
+    assert.equal(await settings.locator('input').count(), 0, 'Return should dismiss the settings editor');
+    assert.equal(await settings.getByRole('button', { name: /Custom spoiler words/ }).isVisible(), true);
+    assert.deepEqual(await page.evaluate(() => backEvents), []);
+    await returnKey();
+    await returnKey();
+
+    await page.evaluate(() => { window.twitchHandlesBack = true; });
+    await returnKey();
+    assert.deepEqual(await page.evaluate(() => backEvents), ['keydown'], 'Twitch can handle Return outside Settings');
+    await page.evaluate(() => { window.twitchHandlesBack = false; backEvents.length = 0; });
+    await returnKey();
+    assert.deepEqual(await page.evaluate(() => backEvents), ['keydown', 'platform'],
+      'An unhandled Return outside Settings should go to webOS once');
 
     // Red toggles chat
     await sendKey(403);
@@ -196,7 +250,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await press('Escape');
     await click('Diagnostics');
     const diagText = await page.locator('#purple-panel').textContent();
-    assert.match(diagText, /1\.1\.0/);
+    assert.ok(diagText.includes('Version' + version));
     assert.match(diagText, /Bypassed \/ Off/);
     assert.ok((await page.locator('#purple-panel svg').count()) >= 1);
     await click('Watch stats');

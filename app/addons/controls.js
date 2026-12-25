@@ -2,7 +2,7 @@
   'use strict';
   if (location.hostname !== 'lg.tv.twitch.tv' || w.top !== w || !w.__twitchTVAddons || !w.__twitchAltPlayer)
     return;
-  var VERSION = '1.1.0',
+  var VERSION = '1.1.1',
     VIEWER_IDS = ['default', 'p2', 'p3'],
     addon = w.__twitchTVAddons,
     player = w.__twitchAltPlayer,
@@ -3156,7 +3156,11 @@
       .then(function (data) {
         var parts = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(data.tag_name);
         if (!parts) throw Error();
-        if (+parts[1] > 1 || (+parts[1] === 1 && (+parts[2] > 1 || (+parts[2] === 1 && +parts[3] > 0))))
+        var installed = VERSION.split('.').map(Number);
+        var firstDifference = installed.findIndex(function (part, i) {
+          return part !== Number(parts[i + 1]);
+        });
+        if (firstDifference >= 0 && Number(parts[firstDifference + 1]) > installed[firstDifference])
           notice(data.tag_name + ' available in Homebrew Channel');
         else if (manual) notice('No newer release found');
       })
@@ -3243,19 +3247,26 @@
     } else open(name);
   }
   var held = null,
-    replay = false;
+    replay = false,
+    returnInOverlay = false;
   function input(e) {
     if (replay || !panel) return;
     idle = Date.now();
     if (offlineAt) cancelOfflineSwitch();
     var key = e.keyCode,
       back = key === 461 || key === 27 || key === 10009;
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
     function eat() {
       e.preventDefault();
       e.stopImmediatePropagation();
     }
-    if (black.style.display === 'block') {
+    if (key === 461 && returnInOverlay) {
+      eat();
+      return;
+    }
+    var blackScreen = black.style.display === 'block';
+    if (key === 461 && (page || qrOpen || zapperOpen || blackScreen)) returnInOverlay = true;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
+    if (blackScreen) {
       eat();
       if (radioMode && (key === 427 || key === 428 || key === 33 || key === 34)) {
         if (!e.repeat) surfChannel(key === 427 || key === 33 ? 1 : -1);
@@ -3364,6 +3375,12 @@
     }, 700);
   }
   function release(e) {
+    if (e.keyCode === 461 && returnInOverlay) {
+      returnInOverlay = false;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
     if (!held || e.keyCode !== held.key) {
       if (page && !panel.querySelector('input')) {
         e.preventDefault();
@@ -3374,10 +3391,10 @@
     var h = held;
     held = null;
     clearTimeout(h.timer);
-    if (h.long) {
+    if (h.long || h.key === 461) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      return;
+      if (h.long) return;
     }
     replay = true;
     try {
@@ -3389,8 +3406,14 @@
         bubbles: true,
         cancelable: true
       });
-      if (h.target.dispatchEvent(event) && h.key === 13 && h.target.matches && h.target.matches('button,a,[role=button]'))
-        h.target.click();
+      var beforeBack = h.key === 461 && location.href;
+      if (!h.target.dispatchEvent(event)) return;
+      if (h.key === 13 && h.target.matches && h.target.matches('button,a,[role=button]')) h.target.click();
+      // webOS delivers Return to this app, so give the platform its usual turn after Twitch.
+      var system = w.PalmSystem || w.webOSSystem;
+      if (h.key === 461 && location.href === beforeBack && system && typeof system.platformBack === 'function') {
+        system.platformBack();
+      }
     } finally {
       replay = false;
     }
@@ -3961,6 +3984,7 @@
   w.addEventListener('keydown', input, true);
   w.addEventListener('keyup', release, true);
   w.addEventListener('blur', function () {
+    returnInOverlay = false;
     if (held) {
       clearTimeout(held.timer);
       held = null;

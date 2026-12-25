@@ -1,6 +1,6 @@
 {
   "id": "org.twitch.altplayer.tv",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "vendor": "Local homebrew",
   "type": "web",
   "main": "index.html",
@@ -9,7 +9,7 @@
   "largeIcon": "largeIcon-v033.png",
   "appDescription": "Twitch TV with alternate playback, BetterTTV emotes and automatic reward claims",
   "resolution": "1920x1080",
-  "disableBackHistoryAPI": false,
+  "disableBackHistoryAPI": true,
   "handlesRelaunch": false,
   "iconColor": "#7100b5",
   "vendorExtension": {

@@ -8,7 +8,7 @@ Ad handling depends on Twitch making an alternate stream available. In-stream sp
 
 ## Features and options (1.1.0)
 
-**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [1.1.0 IPK](artifacts/org.twitch.altplayer.tv_1.1.0_all.ipk) and the installation instructions below.
+**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [1.1.1 IPK](artifacts/org.twitch.altplayer.tv_1.1.1_all.ipk) and the installation instructions below.
 
 ### Living-room Smart TV features (exclusive to No Ads Purple)
 
@@ -215,7 +215,7 @@ Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid
 If you have the webOS CLI and a configured device, run these commands from a checkout of this repository. Replace `YOUR_DEVICE` with the device name. The second command launches the app.
 
 ```powershell
-ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_1.1.0_all.ipk
+ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_1.1.1_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
