@@ -20,7 +20,7 @@ if (require.main === module) (async () => {
   if (channel && !/^[a-zA-Z0-9_]{1,25}$/.test(channel)) throw new Error('Use a Twitch channel login.');
   const browser = await chromium.launch({ ...browserOptions(), args: ['--mute-audio'], headless: false });
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
-  await context.addInitScript({ content: ['app/playback/hls-core.js', 'app/addons/chat-rewards.js', 'app/webOSUserScripts/userScript.js', 'app/addons/i18n.js', 'app/addons/controls.js'].map(file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8')).join('\n') });
+  await context.addInitScript({ content: ['app/playback/hls-core.js', 'app/addons/chat-rewards.js', 'app/webOSUserScripts/userScript.js', 'app/addons/i18n.js', 'app/addons/smart-tv.js', 'app/addons/controls.js'].map(file => fs.readFileSync(path.resolve(__dirname, '..', file), 'utf8')).join('\n') });
   const page = await context.newPage();
   await page.goto('https://lg.tv.twitch.tv/' + channel);
   console.log('Opened Twitch TV with the alternate playback adapter. Close the browser to finish.');

@@ -28,13 +28,14 @@ const { browserOptions } = require('../scripts/preview.cjs');
               '<div class="r-1xq2hnv" id="reg-msg"><span class="r-19fr07j">BlockedGuy:</span>Spam</div>' +
               '<div class="r-1xq2hnv" id="cmd-msg"><span class="r-19fr07j">ViewerCmd:</span>!drops check https://example.com</div>' +
               '<div class="r-1xq2hnv" id="caps-msg"><span class="r-19fr07j">LoudViewer:</span>HELLO EVERYONE THIS IS ALL CAPS</div>' +
-              '<div class="r-1xq2hnv" id="extra-msg-1"><span class="r-19fr07j">Viewer1:</span>First chat line</div>' +
-              '<div class="r-1xq2hnv" id="extra-msg-2"><span class="r-19fr07j">Viewer2:</span>Second chat line</div>' +
+              '<div class="r-1xq2hnv" id="spoiler-msg"><span class="r-19fr07j">SpoilerFan:</span>Team A won 3-1 finals!</div>' +
+              '<div class="r-1xq2hnv" id="extra-msg-1"><span class="r-19fr07j">Viewer1:</span>First chat line boss clutch</div>' +
+              '<div class="r-1xq2hnv" id="extra-msg-2"><span class="r-19fr07j">Viewer2:</span>Second chat line boss clutch</div>' +
               '<div data-a-target="user-notice-line" id="sub-notice">Someone subscribed!</div>' +
               '</aside></main>' +
               (isVod || isClip
                 ? '<script>var v=document.querySelector("video"),t=50;Object.defineProperties(v,{duration:{get:function(){return 600;}},currentTime:{get:function(){return t;},set:function(x){t=x;}}});</script>'
-                : '')
+                : '<script>var v=document.querySelector("video"),t=120;Object.defineProperties(v,{seekable:{get:function(){return {length:1,start:function(){return 60;},end:function(){return 122;}};}},currentTime:{get:function(){return t;},set:function(x){t=x;}}});</script>')
         });
       }
       if (r.request().url().includes('gql.twitch.tv')) {
@@ -183,7 +184,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await press('Escape');
     await click('Diagnostics');
     const diagText = await page.locator('#purple-panel').textContent();
-    assert.match(diagText, /0\.8\.0/);
+    assert.match(diagText, /0\.9\.0/);
     assert.match(diagText, /Bypassed \/ Off/);
     await click('Watch stats');
     assert.match(await page.locator('#purple-panel').textContent(), /Total watch time/);
@@ -203,6 +204,36 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await click('Channel banner');
     await page.waitForSelector('#purple-banner', { state: 'visible' });
     assert.match(await page.locator('#purple-banner').textContent(), /example/);
+
+    // v0.9.0: Topic pulse, Live Instant Replay (-15s / Back to live), Spoiler Shield, Scene modes & Live TV Guide (Zapper Strip)
+    await sendKey(406);
+    await click('Quick toggles');
+    await click('Topic pulse');
+    await page.waitForFunction(() => document.body.textContent.includes('Trending:'));
+    await sendKey(406);
+    await click('Quick toggles');
+    await click('Instant replay (-15s)');
+    assert.equal(await page.locator('video').evaluate((v) => v.currentTime), 105);
+    await sendKey(406);
+    await click('Quick toggles');
+    await click('Instant replay (-15s)');
+    assert.equal(await page.locator('video').evaluate((v) => v.currentTime), 120);
+    await sendKey(406);
+    await click('Quick toggles');
+    await click('Spoiler Shield');
+    await page.waitForSelector('#spoiler-msg[data-purple-hidden]', { state: 'attached' });
+    assert.match(await page.locator('head style').last().textContent(), /player-seekbar/);
+    await click('Spoiler Shield');
+    await click('Scene modes');
+    await click('Podcast');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage['purple.options']).audioEq), 'Voice clarity');
+    await press('Escape');
+    await press('Escape');
+    // Key 0 opens Live Thumbnail TV Guide (Zapper Strip) over playback
+    await sendKey(48);
+    await page.waitForSelector('#purple-zapper button', { state: 'visible' });
+    await press('Escape');
+    assert.equal(await page.locator('#purple-zapper').isVisible(), false);
     await sendKey(406);
 
     // Multiview Pro: Split 70/30, Second quality 720p, Second volume, Main -> Second -> Both, Save current pair
@@ -341,7 +372,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
 
     assert.deepEqual(errors, []);
     console.log(
-      'Packaged v0.8.0 quick toggles, remote guide, channel banner, safe mode, watch stats, presets, profiles and multiview passed'
+      'Packaged v0.9.0 live TV guide, hype radar, spoiler shield, topic pulse, instant replay, scene modes and multiview passed'
     );
   } finally {
     await browser.close();

@@ -6,27 +6,40 @@ No Ads Purple is an unofficial Twitch player for LG TVs. It keeps Twitch’s TV 
 
 Ad handling depends on Twitch making an alternate stream available. In-stream sponsorships remain part of the broadcast.
 
-## Features and options (0.8.0)
+## Features and options (0.9.0)
 
-**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [0.8.0 IPK](artifacts/org.twitch.altplayer.tv_0.8.0_all.ipk) and the installation instructions below.
+**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [0.9.0 IPK](artifacts/org.twitch.altplayer.tv_0.9.0_all.ipk) and the installation instructions below.
+
+### Living-room Smart TV features (exclusive to No Ads Purple)
+
+- **Live Thumbnail TV Guide (Zapper Strip)** — Press **Guide** or **0** (or open **Live TV Guide** from Settings/Channels/Quick toggles) to pop up a cable-TV-style horizontal carousel of pinned and recent channels with **live stream thumbnails**, live viewer counts, games and titles while your current broadcast keeps playing full-screen behind it. Press **Left / Right** to browse, **OK** to tune in, or **Yellow** to launch that channel straight into **Multiview PiP**.
+- **Couch Hype Radar & Peek-on-Hype** — Monitors local chat velocity and emote bursts against a 30-second rolling baseline. When a hype spike hits (`×2.8` normal pace or burst), it displays a `🔥 HYPE` HUD pulse, can **auto-peek hidden chat for 12 seconds** so full-screen viewers never miss chat's reaction to clutch plays, and can **auto-bookmark hype moments** automatically.
+- **Esports Spoiler Shield** — One toggle turns No Ads Purple into a spoiler-free viewing mode: hides **VOD total duration and seek bars** (so you can't tell if a Best-of-5 went to Game 5), hides viewer counts and stream titles across banners/guides, and filters score/outcome spoilers (`3-0`, `2-1`, `won`, `eliminated`, `GG WP`, plus custom spoiler words) from chat.
+- **Live Topic Pulse ("What's happening?")** — Local, zero-cloud analysis of up to 150 recent chat messages showing the **Top 5 trending keywords** and **Top 3 emotes** right now from a single click or shortcut.
+- **Live Instant Replay (-15s / Back to Live)** — Jump back 15 seconds inside the live HLS seekable buffer with a `⏪ REPLAY` HUD indicator; press again to snap straight back to the live edge.
+- **One-Button Scene Modes (Couch Macros)** — Instantly apply whole-app living-room presets from **Scene modes** or a single remote button: **Esports** (Low latency, Spoiler Shield, Sports preset, chat hidden), **Chill** (Floating quiet chat, Standard preset), **Podcast** (Voice clarity EQ, Normal night audio, Night OLED dim) and **Cinema** (Chat hidden, Clean fullscreen, Cinema preset, Crisp EQ).
+- **Multiview Auto-Duck (Broadcast Mixer)** — When listening to **Both** streams in Multiview, uses Web Audio RMS loudness detection to automatically duck the secondary stream to 20% whenever the primary stream speaks loudly, then smoothly brings it back up during quiet pauses.
+- **VOD Smart Silence Fast-Forward** — Uses Web Audio RMS detection on VODs to automatically fast-forward through dead air / BRB silences at `2×` and drop straight back to your configured VOD speed when voices or game audio resume.
+- **Dynamic Ambient Glow (Virtual Ambilight)** — Low-FPS offscreen frame sampler (with graceful cross-origin fallback) that casts a soft matching ambient color glow behind letterboxed video, PiP borders and the Channel Info Banner.
 
 ### Quick toggles and Remote shortcuts
 
-Open **Quick toggles** from the main settings menu for one-click access to daily switches (Show chat, Floating overlay, Ad handling, Screen dim, Warm night tint, Night audio, Audio EQ, Safe mode, Channel banner, Remote guide and Audio only). Open **Remote guide** (in **Remote**, **Quick toggles**, or via shortcut) to view a live cheat-sheet of every active remote key and pinned `1`–`9` channel slot.
+Open **Quick toggles** from the main settings menu for one-click access to daily switches (Live TV Guide, Scene modes, Topic pulse, Instant replay, Spoiler Shield, Hype Radar, Show chat, Floating overlay, Ad handling, Screen dim, Warm night tint, Night audio, Audio EQ, Safe mode, Channel banner, Remote guide and Audio only). Open **Remote guide** (in **Remote**, **Quick toggles**, or via shortcut) to view a live cheat-sheet of every active remote key and pinned `1`–`9` channel slot.
 
 | Button | Default action |
 | --- | --- |
 | Red | Hide or show Twitch's chat panel |
 | Green | Return to the previous channel (or jump straight to a favorite during a 10-second go-live alert) |
-| Yellow | Open quick quality selection |
+| Yellow | Open quick quality selection (or launch highlighted channel in **Multiview PiP** inside the Live TV Guide) |
 | Blue | Open settings |
 | Hold OK | Open settings even after reassigning Blue |
 | Hold Back | Return to Twitch Home |
+| `Guide` / Key `0` | Open the **Live Thumbnail TV Guide (Zapper Strip)** over live playback |
 | `CH+` / `CH-` | Surf forward or backward through live pinned favorites (falls back to all pins or recent channels) |
 | Number keys `1`–`9` | Jump directly to pinned favorite #1–#9 (customizable via **Reorder pins**) |
 | Rewind / Fast-Forward | Skip backward or forward by the configured VOD skip step on recorded videos and clips |
 
-In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, **Quality**, **Channels**, **Go to channel**, **Channel info**, **Remote guide**, **Bookmark**, **Audio only**, **Switch audio**, **Swap streams**, **Night audio**, **Night dim**, **Ad block**, **Statistics** or **Off**. Off leaves the key to Twitch. You can also toggle **CH+/CH- favorite surfing** and **Number keys 1–9 pins** independently. Some remotes and webOS versions reserve buttons or handle holds themselves. Text fields use the TV keyboard.
+In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, **Quality**, **Channels**, **Go to channel**, **TV Guide**, **Scene mode**, **Topic pulse**, **Instant replay**, **Spoiler Shield**, **Channel info**, **Remote guide**, **Bookmark**, **Audio only**, **Switch audio**, **Swap streams**, **Night audio**, **Night dim**, **Ad block**, **Statistics** or **Off**. Off leaves the key to Twitch. You can also toggle **CH+/CH- favorite surfing** and **Number keys 1–9 pins** independently. Some remotes and webOS versions reserve buttons or handle holds themselves. Text fields use the TV keyboard.
 
 ### Playback
 
@@ -40,6 +53,9 @@ In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, 
 | Ad-break dim veil | On by default. Covers playback with a calm dark veil while **Mute if backup fails** is active so flashing commercials don't light up a dark room. |
 | Post-ad catch-up | On by default. Gently nudges live playback back toward the live edge 3 seconds after returning from an ad break if latency drifted more than 4 seconds. |
 | Channel banner | On by default. Briefly shows a cable-TV-style info banner (channel name, live badge, viewer count, game, uptime, quality and stream title) when switching channels, or anytime on demand via **Channel info**. |
+| Spoiler Shield / Custom spoiler words | Hides VOD seekbars/durations, hides viewer counts and titles in overlays, and filters score/outcome spoilers (plus your custom comma-separated terms) from chat. |
+| Hype Radar / Peek chat on hype / Auto-bookmark hype | Detects chat velocity & emote spikes locally, flashes a `🔥 HYPE` badge, can temporarily reveal hidden chat for 12s on spikes, and can auto-save a hype bookmark. |
+| Instant replay (-15s) | Jumps back 15 seconds in the live seekable buffer; trigger again to jump right back to live. |
 | Smart quality | Off by default. After six stalled checks above 480p, reload at 720p or 480p. Retry the preferred quality after three minutes and at least a minute of steady playback. Reloads briefly interrupt viewing. |
 | Auto recovery | On by default. Reopen after 15 stalled checks or a player error. Automatic retries are spaced at least a minute apart and suspended in settings, audio-only mode and multiview. |
 | Live delay | Normal leaves timing to Twitch. Low seeks toward two seconds behind the seekable edge. Stable aims for nine seconds of headroom. These are targets for seekable live streams. Low may buffer more. |
@@ -48,6 +64,7 @@ In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, 
 | VOD speed | Adjusts playback speed (`0.75×`, `1×`, `1.25×`, `1.5×`, `2×`) for recorded VODs and clips. Live streams stay at `1×`. |
 | VOD skip (sec) | Sets the jump interval (`10`, `30` or `60` seconds) for the remote Rewind/Fast-Forward keys and the in-menu **Skip back** / **Skip forward** controls on VODs and clips. |
 | Remember VOD position | On by default. Automatically saves your playback position locally for up to 30 VODs and resumes where you left off when reopening a VOD. |
+| VOD silence fast-forward | Off by default. Automatically speeds through silent stretches in VODs at `2×` using Web Audio loudness detection and returns to your VOD speed when audio resumes. |
 | Auto-loop Clips | Off by default. Automatically loops Twitch Clips continuously until you navigate away. |
 | Bookmark moment / Bookmarks | Save up to 25 timestamped live or VOD moments (or assign **Bookmark** to a color button). Open **Bookmarks** to jump straight back to a saved VOD timestamp or channel, or press Left to delete an entry. |
 | When stream ends | Choose **Stay**, **Next live favorite** or **Following**. After a live stream ends, displays an 8-second cancelable countdown (press any key to cancel) before switching. |
@@ -72,6 +89,7 @@ In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, 
 | Contrast % / Saturation % | Software picture adjustments (`80%`–`130%` contrast, `70%`–`130%` saturation), applied only when non-default. |
 | Screen dim % | Software dark overlay (`100%` down to `25%`) that dims the broadcast and Twitch interface for dark-room OLED viewing while keeping No Ads Purple menus readable. |
 | Warm night tint | Blue-light reduction overlay (**Off**, **Warm**, **Amber**) for comfortable late-night viewing. |
+| Ambient glow | Dynamic reactive ambient bias lighting sampled from the live video frame behind letterboxed edges and banners (gracefully skips if cross-origin prevents sampling). |
 | Video fit | Adjusts framing of the main player: **Fit** (native 16:9), **Fill** (`object-fit: cover` for letterboxed/ultrawide broadcasts), **Zoom 110%** or **Zoom 125%**. Can be overridden per channel. |
 | Hide idle cursor | On by default. Hides the LG Magic Remote pointer after 3 seconds of inactivity during playback. |
 | Hide player chrome | Off by default. Hides lingering Twitch player overlay gradients after 3 seconds of idle playback, restoring immediately on input. |
@@ -108,7 +126,7 @@ In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, 
 1. Start a live channel, then open **Multiview**.
 2. Choose **Layout** (**Picture in picture**, **Split 50/50** or **Split 70/30**), **PiP corner** (Bottom right, Top right, Bottom left, Top left), **PiP size** (Small, Medium, Large), **Second quality** (`360p`, `480p`, `720p`) and **Second volume %** (`10%`–`100%`).
 3. Pick a favorite or recent channel (live channels appear first with viewer counts) or enter a second Twitch login.
-4. The second player starts muted. Use **Listen to** or assign **Switch audio** to a color button to cycle audio between **Main**, **Second** and **Both** (using **Second volume %** to balance co-stream audio). A glowing purple border highlights whichever stream(s) currently have active audio.
+4. The second player starts muted. Use **Listen to** or assign **Switch audio** to a color button to cycle audio between **Main**, **Second** and **Both** (using **Second volume %** and **Multiview Auto-Duck** to balance co-stream audio automatically). A glowing purple border highlights whichever stream(s) currently have active audio.
 5. Use **Save current pair** to store up to 8 favorite 2-channel pairings (with layout) for one-click launch later (press Left on a saved pair to remove it).
 6. Use **Swap Main ↔ Second** (or assign **Swap streams** to a color button) to trade the primary and secondary channels while preserving layout. **Stop second stream** restores the main view and its prior mute state.
 
@@ -176,7 +194,7 @@ Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid
 If you have the webOS CLI and a configured device, run these commands from a checkout of this repository. Replace `YOUR_DEVICE` with the device name. The second command launches the app.
 
 ```powershell
-ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.8.0_all.ipk
+ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.9.0_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
@@ -241,7 +259,7 @@ The publisher uploads only the exact current IPK, `apps.json`, its manifest, the
 - The alternate token and quality list are prepared when a stream opens. Alternate and normal live playlists are then fetched in parallel, so entering an ad does not start a chain of token, master and media requests. Standby sessions refresh in the background while the previous usable session stays available. The main player decodes the chosen rendition.
 - The playback adapter passes existing Twitch GraphQL request bodies and responses, VODs, clips and segment downloads through unchanged, and preserves Twitch's player DOM, styles and remote event handlers.
 - `app/addons/chat-rewards.js` implements optional chat decoration and reward claims. It captures its own native fetch transport before the playback adapter installs its hooks; add-on API calls cannot invalidate the player's authorization or standby-token cache. It does not replace fetch, XHR, Worker or keyboard APIs. Chat decoration is restricted to the chat sidebar, retains React-owned text nodes and does not use HTML string injection.
-- The build assembles the HLS core, chat and rewards module, playback adapter, `app/addons/i18n.js` and `app/addons/controls.js` into one webOS user script. The controls module handles remote shortcuts, preferences, playback monitoring and the secondary player.
+- The build assembles the HLS core, chat and rewards module, playback adapter, `app/addons/i18n.js`, `app/addons/smart-tv.js` and `app/addons/controls.js` into one webOS user script. The smart-TV module handles Hype Radar velocity math, local Topic Pulse analysis, Spoiler Shield detection, Scene Mode presets and ambient color sampling; the controls module handles remote shortcuts, the Live TV Guide zapper strip, preferences, playback monitoring and the secondary player.
 - Existing Twitch authorization, when present on its GraphQL requests, is reused only in memory for Twitch's own token endpoint. The adapter does not log or persist credentials. Its diagnostics expose counters and error messages without signed playback URLs.
 - H.264 is requested for the temporary alternate stream. Auto retains Twitch's original codec and quality choices.
 - A refused alternate token during an ad fails through the existing player's network-error path. It does not return an ad playlist as a fallback.
@@ -258,7 +276,7 @@ window.__twitchTVAddons.configure({ bttv: true, autoPoints: true, autoDrops: tru
 
 ## Verification and limits
 
-The 0.8.0 browser fixtures exercise the assembled script with simulated remote input, Quick toggles, Remote guide, TV channel info banner, scheduled Auto Night mode, Safe mode, single-section reset, local watch stats, household viewer profiles, menu themes, ad-block bypass/mute fallback/dim veil/catch-up and indicators, floating overlay chat, living-room chat upgrades (quiet chat auto-hide, bold text, line spacing, ALL-CAPS filter, high-contrast usernames, `!command`/link filtering, badge hiding, highlights, timestamps, shading, rate limiting, zero-width emote stacking, bots, Mods/VIPs, blocked users, notices), Home/Browse declutter, live-status favorite sorting, pin reordering, direct channel jump, `CH+`/`CH-` and `1`–`9` shortcuts, HUD clock/watch timer/uptime/corner, video presets, contrast/saturation, night dim, warm tint, video fit, audio EQ, cursor/chrome auto-hide, closed captions styling, UI localization, menu side/scale, settings backup/import, VOD speed/skip/resume, Clip auto-loop, moment bookmarks, OLED pixel shift, drifting Audio-Only clock, smart sleep timer (fade-out & sleep on stream end), diagnostics with event history, reset and mocked multiview (PiP, Split 50/50, Split 70/30, saved pairs, second volume/quality, Main/Second/Both audio, Swap). Unit tests cover quality selection (including `audio_only` and configurable second-stream target quality), per-channel ad-block bypass, optional ad-break mute fallback, anonymous live status with stream title and start timestamps, animated and zero-width emote metadata, localization fallbacks, additional emote providers and progress without claims. Physical LG remote behavior, Web Audio CORS/EQ/delay handling on TV firmware, real simultaneous decoding, live latency and recovery, account-specific rewards and third-party service availability still need verification on a TV. The hardware results below refer to earlier versions.
+The 0.9.0 browser fixtures exercise the assembled script with simulated remote input, the Live Thumbnail TV Guide (Zapper Strip + Yellow PiP launch), One-Button Scene Modes, Live Topic Pulse, Live Instant Replay (-15s / back to live), Esports Spoiler Shield (seekbar hiding, viewer/title redaction and score filtering), Couch Hype Radar, Quick toggles, Remote guide, TV channel info banner, scheduled Auto Night mode, Safe mode, single-section reset, local watch stats, household viewer profiles, menu themes, ad-block bypass/mute fallback/dim veil/catch-up and indicators, floating overlay chat, living-room chat upgrades, Home/Browse declutter, live-status favorite sorting, pin reordering, direct channel jump, `CH+`/`CH-` and `1`–`9` shortcuts, HUD clock/watch timer/uptime/corner, video presets, contrast/saturation, ambient glow, night dim, warm tint, video fit, audio EQ, cursor/chrome auto-hide, closed captions styling, UI localization, menu side/scale, settings backup/import, VOD speed/skip/resume/silence fast-forward, Clip auto-loop, moment bookmarks, OLED pixel shift, drifting Audio-Only clock, smart sleep timer, diagnostics with event history, reset and mocked multiview (PiP, Split 50/50, Split 70/30, Auto-Duck, saved pairs, second volume/quality, Main/Second/Both audio, Swap). Unit tests cover the smart-TV engines (Hype Radar spike & cooldown logic, Topic Pulse keyword/emote ranking, Spoiler Shield regex/custom matching, Scene Mode application, ambient color sampling and thumbnail URL validation), quality selection, per-channel ad-block bypass, optional ad-break mute fallback, anonymous live status with stream title and start timestamps, animated and zero-width emote metadata, localization fallbacks, additional emote providers and progress without claims. Physical LG remote behavior, Web Audio CORS/Analyser/EQ/delay handling on TV firmware, canvas cross-origin ambient sampling, real simultaneous decoding, live latency and recovery, account-specific rewards and third-party service availability still need verification on a TV. The hardware results below refer to earlier versions.
 
 The automated checks cover the existing playback behavior plus add-on transport isolation, emote token parsing, signed-out sessions, bonus eligibility, earned Drop eligibility, duplicate claims, stale channel/authentication changes, claim failures and rate limiting. `npm run test:browser` verifies emote rendering, native text-node identity across React-style updates, preserved focus/network APIs, reversible emote display and mocked point/Drop claims. It performs no claims against a real account.
 

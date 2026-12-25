@@ -10,7 +10,8 @@ const core = fs.readFileSync(path.join(root, 'app/playback/hls-core.js'), 'utf8'
 const adapter = fs.readFileSync(path.join(root, 'app/webOSUserScripts/userScript.js'), 'utf8');
 const addons = fs.readFileSync(path.join(root, 'app/addons/chat-rewards.js'), 'utf8');
 const i18n = fs.readFileSync(path.join(root, 'app/addons/i18n.js'), 'utf8');
-fs.writeFileSync(path.join(output, 'webOSUserScripts/userScript.js'), core + '\n' + addons + '\n' + adapter + '\n' + i18n + '\n' + fs.readFileSync(path.join(root, 'app/addons/controls.js'), 'utf8'));
+const smartTv = fs.readFileSync(path.join(root, 'app/addons/smart-tv.js'), 'utf8');
+fs.writeFileSync(path.join(output, 'webOSUserScripts/userScript.js'), core + '\n' + addons + '\n' + adapter + '\n' + i18n + '\n' + smartTv + '\n' + fs.readFileSync(path.join(root, 'app/addons/controls.js'), 'utf8'));
 fs.copyFileSync(path.join(root, 'THIRD_PARTY_NOTICES.txt'), path.join(output, 'THIRD_PARTY_NOTICES.txt'));
 
 const appInfo = JSON.parse(fs.readFileSync(path.join(output, 'appinfo.json'), 'utf8'));
