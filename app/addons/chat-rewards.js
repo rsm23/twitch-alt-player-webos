@@ -248,7 +248,7 @@
     if (scope.__twitchTVAddons) return scope.__twitchTVAddons;
     var document = scope.document;
     var settings = { seven: false, ffz: false, progress: false, bttv: true, autoPoints: true, autoDrops: true, animatedEmotes: true, zeroWidthEmotes: true };
-    var state = { version: '1.0.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
+    var state = { version: '1.1.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
     scope.__twitchTVAddons = state;
     if (!document || typeof scope.fetch !== 'function') return state;
     var fetch = scope.fetch.bind(scope);

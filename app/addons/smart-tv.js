@@ -590,6 +590,101 @@
     return { points: coords.join(' '), markers: markers, maxRate: Number(maxRate.toFixed(1)) };
   }
 
+  function computeSyncSeek(currentTime, seekableStart, seekableEnd, targetDelaySec) {
+    var target = Number(targetDelaySec);
+    if (!isFinite(currentTime) || !isFinite(seekableStart) || !isFinite(seekableEnd) || !isFinite(target) || target < 2)
+      return null;
+    var delay = seekableEnd - currentTime;
+    if (Math.abs(delay - target) <= 1.5) return null;
+    var desired = seekableEnd - target;
+    var clamped = Math.max(seekableStart, Math.min(seekableEnd - 1, desired));
+    if (Math.abs(clamped - currentTime) < 1.2) return null;
+    return Number(clamped.toFixed(2));
+  }
+
+  function formatUtcClock(now) {
+    var dt = new Date(now || Date.now());
+    function p2(n) {
+      return n < 10 ? '0' + n : String(n);
+    }
+    return 'UTC ' + p2(dt.getUTCHours()) + ':' + p2(dt.getUTCMinutes()) + ':' + p2(dt.getUTCSeconds());
+  }
+
+  function createABLoop() {
+    var a = null,
+      b = null;
+    return {
+      get: function () {
+        return { a: a, b: b };
+      },
+      reset: function () {
+        a = null;
+        b = null;
+      },
+      mark: function (timeSec) {
+        var t = Math.max(0, Number(timeSec) || 0);
+        if (a === null) {
+          a = t;
+          b = null;
+          return { state: 'A', a: a, b: null };
+        }
+        if (b === null) {
+          if (t <= a + 0.3) {
+            a = t;
+            return { state: 'A', a: a, b: null };
+          }
+          b = t;
+          return { state: 'AB', a: a, b: b };
+        }
+        a = null;
+        b = null;
+        return { state: 'OFF', a: null, b: null };
+      },
+      shouldLoop: function (currentTime) {
+        if (a !== null && b !== null && isFinite(currentTime) && currentTime >= b) return a;
+        return null;
+      }
+    };
+  }
+
+  function parseSpotlightList(str) {
+    if (typeof str !== 'string' || !str.trim()) return [];
+    return str
+      .toLowerCase()
+      .split(',')
+      .map(function (s) {
+        return s.trim().replace(/^@/, '');
+      })
+      .filter(function (s, i, arr) {
+        return /^[a-z0-9_]{1,25}$/.test(s) && arr.indexOf(s) === i;
+      })
+      .slice(0, 10);
+  }
+
+  function matchesSpotlight(username, broadcaster, list) {
+    var name = typeof username === 'string' ? username.toLowerCase().trim() : '';
+    if (!name) return false;
+    if (broadcaster && name === String(broadcaster).toLowerCase()) return true;
+    return Array.isArray(list) && list.indexOf(name) >= 0;
+  }
+
+  function cornerMaskCss(corners, opacityPct) {
+    var alpha = Math.max(0.1, Math.min(0.75, (Number(opacityPct) || 40) / 100));
+    var map = {
+      TL: 'left:0;top:0;background:radial-gradient(ellipse at 0% 0%,rgba(0,0,0,' + alpha + ') 0%,rgba(0,0,0,0) 75%)',
+      TR: 'right:0;top:0;background:radial-gradient(ellipse at 100% 0%,rgba(0,0,0,' + alpha + ') 0%,rgba(0,0,0,0) 75%)',
+      BL: 'left:0;bottom:0;background:radial-gradient(ellipse at 0% 100%,rgba(0,0,0,' + alpha + ') 0%,rgba(0,0,0,0) 75%)',
+      BR: 'right:0;bottom:0;background:radial-gradient(ellipse at 100% 100%,rgba(0,0,0,' + alpha + ') 0%,rgba(0,0,0,0) 75%)'
+    };
+    return (Array.isArray(corners) ? corners : [])
+      .filter(function (c) {
+        return Object.prototype.hasOwnProperty.call(map, c);
+      })
+      .map(function (c) {
+        return { corner: c, css: 'position:fixed;width:24vw;height:18vh;pointer-events:none;' + map[c] };
+      });
+  }
+
   return {
     SCENE_MODES: SCENE_MODES,
     createHypeRadar: createHypeRadar,
@@ -603,6 +698,12 @@
     analyzeSentiment: analyzeSentiment,
     measureLuminance: measureLuminance,
     detectFlash: detectFlash,
-    buildSparklineData: buildSparklineData
+    buildSparklineData: buildSparklineData,
+    computeSyncSeek: computeSyncSeek,
+    formatUtcClock: formatUtcClock,
+    createABLoop: createABLoop,
+    parseSpotlightList: parseSpotlightList,
+    matchesSpotlight: matchesSpotlight,
+    cornerMaskCss: cornerMaskCss
   };
 }));

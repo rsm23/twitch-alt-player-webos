@@ -196,7 +196,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await press('Escape');
     await click('Diagnostics');
     const diagText = await page.locator('#purple-panel').textContent();
-    assert.match(diagText, /1\.0\.0/);
+    assert.match(diagText, /1\.1\.0/);
     assert.match(diagText, /Bypassed \/ Off/);
     assert.ok((await page.locator('#purple-panel svg').count()) >= 1);
     await click('Watch stats');
@@ -275,7 +275,30 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await click('Couch magnifier'); // back to Off
     await click('Jumpscare & flash guard');
     assert.equal(await page.evaluate(() => JSON.parse(localStorage['purple.options']).horrorGuard), true);
+
+    // v1.1.0: Watch-party Sync Lock + UTC Clock, Voice Focus, Chatter Spotlight, Emote Rain & OLED Corner Masks
+    await click('Voice focus');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage['purple.options']).audioSpatial), 'Center voice');
+    await click('Watch-party sync (sec)');
+    await click('UTC sync clock');
+    await page.waitForFunction(() => document.getElementById('purple-hud').textContent.includes('UTC '));
     await press('Escape');
+    await click('Video & Audio');
+    await click('OLED corner masks');
+    await click('Top-left mask');
+    await click('Bottom-right mask');
+    assert.equal(await page.locator('#purple-oled-masks [data-purple-mask]').count(), 2);
+    await press('Escape');
+    await press('Escape');
+    await click('Chat');
+    await click('Chatter spotlight');
+    await page.locator('#purple-panel input').fill('moduser');
+    await press('Enter');
+    await page.waitForSelector('#purple-spotlight', { state: 'visible' });
+    assert.match(await page.locator('#purple-spotlight').textContent(), /SPOTLIGHT · ModUser/);
+    await click('Trigger emote rain');
+    await page.waitForSelector('#purple-rain [data-purple-rain-item]', { state: 'attached' });
+    await sendKey(406);
 
     // Multiview Pro: Split 70/30, Second quality 720p, Second volume, Main -> Second -> Both, Save current pair
     await click('Multiview');
@@ -350,7 +373,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await Promise.all([page.waitForURL('**/other'), sendKey(427)]);
     await Promise.all([page.waitForURL('**/example'), sendKey(50)]);
 
-    // VOD speed, Fast-Forward skip & VOD resume bookmark
+    // VOD speed (0.25x..2x), A-B Loop, Frame Step, Fast-Forward skip & VOD resume bookmark
     await page.evaluate(() => {
       localStorage['purple.vodPos'] = JSON.stringify({ 'v:123456': 185 });
     });
@@ -360,10 +383,20 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await click('Playback');
     await click('VOD speed');
     assert.equal(await page.locator('video').evaluate((v) => v.playbackRate), 1.25);
+    await click('A-B loop'); // Mark Point A at 185s
+    await click('Step frame +1');
+    assert.ok(await page.locator('video').evaluate((v) => v.currentTime > 185));
     await press('Escape');
     await press('Escape');
     await sendKey(417);
-    assert.equal(await page.locator('video').evaluate((v) => v.currentTime), 215);
+    assert.ok(await page.locator('video').evaluate((v) => v.currentTime >= 215));
+    await sendKey(406);
+    await click('Playback');
+    await click('A-B loop'); // Mark Point B -> loops straight back to Point A (185s)
+    assert.equal(await page.locator('video').evaluate((v) => v.currentTime), 185);
+    await click('A-B loop'); // Clear A-B loop
+    await press('Escape');
+    await press('Escape');
 
     // Clip auto-loop
     await page.goto('https://lg.tv.twitch.tv/clips/FunnyClip123');
@@ -414,7 +447,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
 
     assert.deepEqual(errors, []);
     console.log(
-      'Packaged v1.0.0 QR handoff, cinema ticker, magnifier, patrol, horror guard, sentiment, schedule, sparkline, TV guide and multiview passed'
+      'Packaged v1.1.0 watch-party sync, spotlight, A-B loop, frame step, OLED corner masks, voice focus, radio, emote rain and multiview passed'
     );
   } finally {
     await browser.close();

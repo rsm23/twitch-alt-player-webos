@@ -131,3 +131,33 @@ test('detectFlash catches sudden dark-to-bright luminance spikes and buildSparkl
   assert.equal(spark.markers[1].kind, 'bookmark');
   assert.ok(spark.points.split(' ').length === 3);
 });
+
+test('computeSyncSeek holds target watch-party delay and formatUtcClock formats UTC time', () => {
+  assert.equal(smart.computeSyncSeek(100, 60, 120, 12), 108);
+  assert.equal(smart.computeSyncSeek(108.5, 60, 120, 12), null);
+  assert.equal(smart.computeSyncSeek(118, 60, 120, 10), 110);
+  assert.equal(smart.formatUtcClock(Date.UTC(2026, 11, 25, 9, 5, 7)), 'UTC 09:05:07');
+});
+
+test('createABLoop marks Point A, Point B, loops cleanly and clears on third press', () => {
+  const loop = smart.createABLoop();
+  assert.deepEqual(loop.mark(50), { state: 'A', a: 50, b: null });
+  assert.equal(loop.shouldLoop(55), null);
+  assert.deepEqual(loop.mark(65), { state: 'AB', a: 50, b: 65 });
+  assert.equal(loop.shouldLoop(60), null);
+  assert.equal(loop.shouldLoop(65.1), 50);
+  assert.deepEqual(loop.mark(66), { state: 'OFF', a: null, b: null });
+  assert.equal(loop.shouldLoop(70), null);
+});
+
+test('spotlight list parses valid handles, matches broadcaster and cornerMaskCss generates radial masks', () => {
+  const list = smart.parseSpotlightList('@Alice, bob, ../bad, alice');
+  assert.deepEqual(list, ['alice', 'bob']);
+  assert.equal(smart.matchesSpotlight('Alice', 'streamer', list), true);
+  assert.equal(smart.matchesSpotlight('Streamer', 'streamer', []), true);
+  assert.equal(smart.matchesSpotlight('random', 'streamer', list), false);
+  const masks = smart.cornerMaskCss(['TL', 'BR', 'INVALID'], 50);
+  assert.equal(masks.length, 2);
+  assert.equal(masks[0].corner, 'TL');
+  assert.match(masks[0].css, /rgba\(0,0,0,0\.5\)/);
+});
