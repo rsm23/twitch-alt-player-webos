@@ -26,13 +26,19 @@
     if (!match) return '';
     try { return 'OAuth ' + decodeURIComponent(match[1]); } catch (error) { return ''; }
   }
+  var BTTV_ZERO_WIDTH = ['SoSnowy', 'IceCold', 'SantaHat', 'TopHat', 'ReinDeer', 'CandyCane', 'cvMask', 'cvHazmat'];
   function emoteMap(lists) {
     var result = Object.create(null);
     lists.forEach(function (list) {
       if (!Array.isArray(list)) return;
       list.forEach(function (emote) {
         if (!emote || !/^[a-zA-Z0-9_-]{1,100}$/.test(emote.id || '') || typeof emote.code !== 'string' || !emote.code || /\s/.test(emote.code) || emote.code.length > 64) return;
-        result[emote.code] = { code: emote.code, url: 'https://cdn.betterttv.net/emote/' + emote.id + '/2x', animated: emote.animated === true || emote.imageType === 'gif' };
+        result[emote.code] = {
+          code: emote.code,
+          url: 'https://cdn.betterttv.net/emote/' + emote.id + '/2x',
+          animated: emote.animated === true || emote.imageType === 'gif',
+          zeroWidth: emote.zeroWidth === true || BTTV_ZERO_WIDTH.indexOf(emote.code) >= 0
+        };
       });
     });
     return result;
@@ -142,7 +148,10 @@
           function add(item) {
             if (!item || !/^[a-zA-Z0-9_-]+$/.test(item.id) || !item.name || /\s/.test(item.name)) return;
             var animated = seven ? !!(item.animated || (item.data && item.data.animated)) : !!item.animated;
-            map[item.name] = { provider: provider, animated: animated, url: seven ? 'https://cdn.7tv.app/emote/' + item.id + '/2x.webp' :
+            var zeroWidth = seven
+              ? ((((item.flags || 0) | ((item.data && item.data.flags) || 0)) & 256) !== 0)
+              : !!item.modifier;
+            map[item.name] = { provider: provider, animated: animated, zeroWidth: zeroWidth, url: seven ? 'https://cdn.7tv.app/emote/' + item.id + '/2x.webp' :
               'https://cdn.frankerfacez.com/emote/' + item.id + (item.urls && item.urls[2] ? '/2' : '/1') };
           }
           results.forEach(function (data) {
@@ -180,7 +189,7 @@
         var defs = [], fields = [], vars = {};
         clean.forEach(function (name, i) {
           defs.push('$l' + i + ': String!');
-          fields.push('u' + i + ': user(login: $l' + i + ') { login stream { id viewersCount game { name } } }');
+          fields.push('u' + i + ': user(login: $l' + i + ') { login stream { id viewersCount createdAt game { name } } }');
           vars['l' + i] = name;
         });
         var query = 'query TVAddonLive(' + defs.join(', ') + ') { ' + fields.join(' ') + ' }';
@@ -194,10 +203,12 @@
           clean.forEach(function (name, i) {
             var user = data && data['u' + i];
             var stream = user && user.stream;
+            var startedAt = stream && stream.createdAt ? Date.parse(stream.createdAt) : 0;
             map[name] = {
               live: !!(stream && stream.id),
               viewers: stream && typeof stream.viewersCount === 'number' ? stream.viewersCount : 0,
-              game: (stream && stream.game && stream.game.name) || ''
+              game: (stream && stream.game && stream.game.name) || '',
+              startedAt: isFinite(startedAt) ? startedAt : 0
             };
           });
           return map;
@@ -230,8 +241,8 @@
   function install(scope) {
     if (scope.__twitchTVAddons) return scope.__twitchTVAddons;
     var document = scope.document;
-    var settings = { seven: false, ffz: false, progress: false, bttv: true, autoPoints: true, autoDrops: true, animatedEmotes: true };
-    var state = { version: '0.5.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
+    var settings = { seven: false, ffz: false, progress: false, bttv: true, autoPoints: true, autoDrops: true, animatedEmotes: true, zeroWidthEmotes: true };
+    var state = { version: '0.6.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
     scope.__twitchTVAddons = state;
     if (!document || typeof scope.fetch !== 'function') return state;
     var fetch = scope.fetch.bind(scope);
@@ -279,7 +290,7 @@
       var nodes = Array.prototype.slice.call(span.childNodes);
       if (nodes.some(function (node) { return node.nodeType !== 3 && (!record || node !== record.wrapper); })) { restore(span); return; }
       var text = nodes.filter(function (node) { return node.nodeType === 3; }).map(function (node) { return node.data; }).join('');
-      if (record && record.text === text && record.emotes === emotes && record.animatedEmotes === settings.animatedEmotes && record.wrapper.parentNode === span) return;
+      if (record && record.text === text && record.emotes === emotes && record.animatedEmotes === settings.animatedEmotes && record.zeroWidthEmotes === settings.zeroWidthEmotes && record.wrapper.parentNode === span) return;
       var parts = tokenize(text, emotes);
       if (!parts.some(function (part) { return !!part.emote && (settings.animatedEmotes || !part.emote.animated); })) { restore(span); return; }
       var fontSize = record ? record.fontSize : span.style.fontSize;
@@ -290,14 +301,54 @@
       var wrapper = document.createElement('span');
       wrapper.setAttribute('data-twitch-addon', 'bttv'); wrapper.setAttribute('aria-hidden', 'true');
       wrapper.style.font = font; wrapper.style.fontSize = displaySize; wrapper.style.lineHeight = lineHeight;
+      var lastEmoteNode = null;
+      var pendingSpace = '';
+      function flushSpace() {
+        if (pendingSpace) {
+          wrapper.appendChild(document.createTextNode(pendingSpace));
+          pendingSpace = '';
+        }
+      }
       parts.forEach(function (part) {
-        if (!part.emote || (!settings.animatedEmotes && part.emote.animated)) { wrapper.appendChild(document.createTextNode(part.text)); return; }
+        var useEmote = !!part.emote && (settings.animatedEmotes || !part.emote.animated);
+        if (!useEmote) {
+          if (lastEmoteNode && /^\s+$/.test(part.text)) {
+            pendingSpace += part.text;
+            return;
+          }
+          flushSpace();
+          lastEmoteNode = null;
+          wrapper.appendChild(document.createTextNode(part.text));
+          return;
+        }
         var image = document.createElement('img');
         image.src = part.emote.url; image.alt = part.text; image.title = (part.emote.provider || 'BetterTTV') + ': ' + part.text;
         image.draggable = false; image.style.height = '1.5em'; image.style.width = 'auto'; image.style.maxWidth = '5em'; image.style.verticalAlign = 'middle';
+        if (settings.zeroWidthEmotes && part.emote.zeroWidth && lastEmoteNode) {
+          pendingSpace = '';
+          if (!lastEmoteNode.hasAttribute('data-twitch-zw')) {
+            var stack = document.createElement('span');
+            stack.setAttribute('data-twitch-zw', '1');
+            stack.style.display = 'inline-grid';
+            stack.style.alignItems = 'center';
+            stack.style.justifyItems = 'center';
+            stack.style.verticalAlign = 'middle';
+            lastEmoteNode.style.gridArea = '1 / 1';
+            wrapper.replaceChild(stack, lastEmoteNode);
+            stack.appendChild(lastEmoteNode);
+            lastEmoteNode = stack;
+          }
+          image.style.gridArea = '1 / 1';
+          image.style.pointerEvents = 'none';
+          lastEmoteNode.appendChild(image);
+          return;
+        }
+        flushSpace();
         wrapper.appendChild(image);
+        lastEmoteNode = image;
       });
-      records.set(span, { text: text, emotes: emotes, animatedEmotes: settings.animatedEmotes, wrapper: wrapper, fontSize: fontSize, font: font, displaySize: displaySize, lineHeight: lineHeight });
+      flushSpace();
+      records.set(span, { text: text, emotes: emotes, animatedEmotes: settings.animatedEmotes, zeroWidthEmotes: settings.zeroWidthEmotes, wrapper: wrapper, fontSize: fontSize, font: font, displaySize: displaySize, lineHeight: lineHeight });
       span.appendChild(wrapper); span.style.fontSize = '0px'; span.setAttribute('data-bttv-text-host', '');
       state.messagesDecorated++;
     }
@@ -369,11 +420,11 @@
     };
     state.configure = function (values) {
       var changed = ['bttv','seven','ffz'].some(function (key) { return typeof values[key] === 'boolean' && settings[key] !== values[key]; });
-      var animChanged = typeof values.animatedEmotes === 'boolean' && settings.animatedEmotes !== values.animatedEmotes;
+      var renderChanged = ['animatedEmotes', 'zeroWidthEmotes'].some(function (key) { return typeof values[key] === 'boolean' && settings[key] !== values[key]; });
       if (changed) {
         generation++; nextEmotes = 0; emotes = Object.create(null); state.emotesLoaded = 0;
         if (chat) Array.prototype.forEach.call(chat.querySelectorAll('[data-bttv-text-host]'), restore);
-      } else if (animChanged && chat) {
+      } else if (renderChanged && chat) {
         Array.prototype.forEach.call(chat.querySelectorAll('[data-bttv-text-host]'), restore);
       }
       Object.keys(settings).forEach(function (key) { if (typeof values[key] === 'boolean') settings[key] = values[key]; });

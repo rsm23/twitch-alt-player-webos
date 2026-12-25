@@ -1,0 +1,14 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const i18n = require('../app/addons/i18n.js');
+
+test('localization translates supported languages and falls back cleanly to English keys', () => {
+  assert.deepEqual(i18n.languages, ['English', 'Français', 'Español', 'Deutsch', 'Português']);
+  assert.equal(i18n.translate('English', 'Settings'), 'Settings');
+  assert.equal(i18n.translate('Français', 'Settings'), 'Paramètres');
+  assert.equal(i18n.translate('Español', 'Playback'), 'Reproducción');
+  assert.equal(i18n.translate('Deutsch', 'Channels'), 'Kanäle');
+  assert.equal(i18n.translate('Português', 'Multiview'), 'Multitela');
+  assert.equal(i18n.translate('Français', 'Unknown Label'), 'Unknown Label');
+  assert.equal(i18n.translate('UnknownLang', 'Settings'), 'Settings');
+});

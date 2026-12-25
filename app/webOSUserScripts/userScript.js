@@ -35,7 +35,7 @@
     var media = Object.create(null);
     var sessions = [];
     var state = {
-      version: '0.5.0', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
+      version: '0.6.0', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
       adBreaks: 0, returnsToNormal: 0, normalHeight: 0, alternateHeight: 0, lastError: '', events: [],
       shouldHandle: null,
       disable: function () { state.enabled = false; cached = null; },
@@ -132,13 +132,14 @@
         });
       });
     }
-    state.secondary = function (login) {
+    state.secondary = function (login, targetHeight) {
       if (!/^[a-zA-Z0-9_]{1,25}$/.test(login)) return Promise.reject(new Error('Invalid channel'));
+      var desired = Number(targetHeight) || 480;
       return getToken(login).then(function (token) {
         var url = rewriteURL('https://usher.ttvnw.net/api/channel/hls/' + login + '.m3u8', token);
         return requestText(url).then(function (text) {
           var variants = hls.parseMaster(text, url).filter(function (v) { return v.height && /^https:\/\//.test(v.url); });
-          variants.sort(function (a,b) { return Math.abs(a.height - 480) - Math.abs(b.height - 480); });
+          variants.sort(function (a,b) { return Math.abs(a.height - desired) - Math.abs(b.height - desired); });
           if (!variants.length) throw new Error('No secondary video');
           return variants[0].url;
         });

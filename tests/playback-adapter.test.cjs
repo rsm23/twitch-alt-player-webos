@@ -177,3 +177,12 @@ test('Audio only selects the audio_only rendition and per-channel ad bypass skip
  assert.match(bypassed,/stitched-ad/);
  assert.equal(state.mode,'normal');
 });
+test('secondary stream selects variant closest to requested target height',async()=>{
+ const {scope}=environment(),original=scope.fetch;
+ const hdURL='https://video.test/720.m3u8';
+ const multiBackup='#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=3000000,RESOLUTION=1280x720,CODECS="avc1.4D401F",VIDEO="720p"\n'+hdURL+'\n#EXT-X-STREAM-INF:BANDWIDTH=600000,RESOLUTION=640x360,CODECS="avc1.4D401F",VIDEO="360p"\n'+backupURL+'\n';
+ scope.fetch=(address,...args)=>adapter.liveChannel(address)&&address!==live?Promise.resolve(new Response(multiBackup)):original(address,...args);
+ const state=adapter.install(scope);
+ assert.equal(await state.secondary('second',720),hdURL);
+ assert.equal(await state.secondary('second',360),backupURL);
+});
