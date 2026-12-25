@@ -79,3 +79,55 @@ test('previewThumbnail validates channel logins and sampleAmbientColor averages 
   const color = smart.sampleAmbientColor({ videoWidth: 1920, videoHeight: 1080 }, mockCanvas);
   assert.equal(color.css, 'rgb(115,57,230)');
 });
+
+test('encodeQR produces valid QR matrix with finder patterns, timing patterns and version scaling', () => {
+  const qr = smart.encodeQR('https://www.twitch.tv/example');
+  assert.equal(qr.version, 2);
+  assert.equal(qr.size, 25);
+  // Top-left 7x7 finder border & center 3x3
+  assert.equal(qr.matrix[0][0], 1);
+  assert.equal(qr.matrix[0][6], 1);
+  assert.equal(qr.matrix[1][1], 0);
+  assert.equal(qr.matrix[3][3], 1);
+  // Top-right & bottom-left finder corners
+  assert.equal(qr.matrix[0][qr.size - 1], 1);
+  assert.equal(qr.matrix[qr.size - 1][0], 1);
+  // Dark module at (4*v + 9, 8)
+  assert.equal(qr.matrix[qr.size - 8][8], 1);
+  // Longer VOD timestamp URL scales version cleanly
+  const longQr = smart.encodeQR('https://www.twitch.tv/videos/1234567890?t=2h15m40s');
+  assert.ok(longQr.version >= 3 && longQr.size === 17 + longQr.version * 4);
+  assert.equal(smart.encodeQR(''), null);
+});
+
+test('analyzeSentiment tracks W/L and YES/NO consensus and formats a 10-block meter', () => {
+  const wl = smart.analyzeSentiment(['W', 'W clutch', 'W pog', 'L rip', 'W goat']);
+  assert.equal(wl.leftLabel, 'W');
+  assert.equal(wl.leftPct, 80);
+  assert.equal(wl.rightPct, 20);
+  assert.match(wl.bar, /^W 80% ████████░░ 20% L$/);
+  const yn = smart.analyzeSentiment(['yes', 'yes do it', 'no way', 'yes', 'nah', 'yes']);
+  assert.equal(yn.leftLabel, 'YES');
+  assert.equal(yn.leftPct, 67);
+  assert.equal(smart.analyzeSentiment(['hello', 'nice']), null);
+});
+
+test('detectFlash catches sudden dark-to-bright luminance spikes and buildSparklineData maps points', () => {
+  assert.equal(smart.detectFlash(30, 180), true);
+  assert.equal(smart.detectFlash(150, 220), false);
+  assert.equal(smart.detectFlash(40, 80), false);
+  const spark = smart.buildSparklineData(
+    [
+      { rate: 1, ad: false, bookmark: false },
+      { rate: 6, ad: true, bookmark: false },
+      { rate: 3, ad: false, bookmark: true }
+    ],
+    460,
+    68
+  );
+  assert.equal(spark.maxRate, 6);
+  assert.equal(spark.markers.length, 2);
+  assert.equal(spark.markers[0].kind, 'ad');
+  assert.equal(spark.markers[1].kind, 'bookmark');
+  assert.ok(spark.points.split(' ').length === 3);
+});

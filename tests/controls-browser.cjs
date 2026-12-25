@@ -29,8 +29,10 @@ const { browserOptions } = require('../scripts/preview.cjs');
               '<div class="r-1xq2hnv" id="cmd-msg"><span class="r-19fr07j">ViewerCmd:</span>!drops check https://example.com</div>' +
               '<div class="r-1xq2hnv" id="caps-msg"><span class="r-19fr07j">LoudViewer:</span>HELLO EVERYONE THIS IS ALL CAPS</div>' +
               '<div class="r-1xq2hnv" id="spoiler-msg"><span class="r-19fr07j">SpoilerFan:</span>Team A won 3-1 finals!</div>' +
-              '<div class="r-1xq2hnv" id="extra-msg-1"><span class="r-19fr07j">Viewer1:</span>First chat line boss clutch</div>' +
-              '<div class="r-1xq2hnv" id="extra-msg-2"><span class="r-19fr07j">Viewer2:</span>Second chat line boss clutch</div>' +
+              '<div class="r-1xq2hnv" id="extra-msg-1"><span class="r-19fr07j">Viewer1:</span>First chat line boss clutch W</div>' +
+              '<div class="r-1xq2hnv" id="extra-msg-2"><span class="r-19fr07j">Viewer2:</span>Second chat line boss clutch W</div>' +
+              '<div class="r-1xq2hnv" id="extra-msg-3"><span class="r-19fr07j">Viewer3:</span>W pog</div>' +
+              '<div class="r-1xq2hnv" id="extra-msg-4"><span class="r-19fr07j">Viewer4:</span>L rip</div>' +
               '<div data-a-target="user-notice-line" id="sub-notice">Someone subscribed!</div>' +
               '</aside></main>' +
               (isVod || isClip
@@ -55,6 +57,16 @@ const { browserOptions } = require('../scripts/preview.cjs');
                       viewersCount: 3200,
                       createdAt: started,
                       game: { name: 'Just Chatting' }
+                    }
+                  : null,
+              schedule:
+                name === 'example'
+                  ? {
+                      nextSegment: {
+                        startAt: new Date(Date.now() + 7200000).toISOString(),
+                        title: 'Evening Show',
+                        categories: [{ name: 'Elden Ring' }]
+                      }
                     }
                   : null
             };
@@ -184,8 +196,9 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await press('Escape');
     await click('Diagnostics');
     const diagText = await page.locator('#purple-panel').textContent();
-    assert.match(diagText, /0\.9\.0/);
+    assert.match(diagText, /1\.0\.0/);
     assert.match(diagText, /Bypassed \/ Off/);
+    assert.ok((await page.locator('#purple-panel svg').count()) >= 1);
     await click('Watch stats');
     assert.match(await page.locator('#purple-panel').textContent(), /Total watch time/);
 
@@ -234,7 +247,35 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await page.waitForSelector('#purple-zapper button', { state: 'visible' });
     await press('Escape');
     assert.equal(await page.locator('#purple-zapper').isVisible(), false);
+
+    // v1.0.0: Instant QR Handoff (SVG QR + Mobile Chat toggle), Cinema Chat Ticker, Crowd Sentiment Bar, Couch Magnifier & Horror Guard
     await sendKey(406);
+    await click('Quick toggles');
+    await click('Scan QR on phone');
+    await page.waitForSelector('#purple-qr svg rect', { state: 'visible' });
+    assert.match(await page.locator('#purple-qr').textContent(), /https:\/\/www\.twitch\.tv\/example/);
+    await press('ArrowRight');
+    assert.match(await page.locator('#purple-qr').textContent(), /popout\/example\/chat/);
+    await press('Escape');
+    assert.equal(await page.locator('#purple-qr').isVisible(), false);
+    await sendKey(406);
+    await click('Quick toggles');
+    await click('Cinema chat ticker');
+    await page.waitForSelector('#purple-ticker', { state: 'visible' });
+    await click('Cinema chat ticker');
+    await click('Cinema chat ticker');
+    await click('Crowd sentiment bar');
+    await page.waitForFunction(() => document.getElementById('purple-hud').textContent.includes('%'));
+    await click('Couch magnifier'); // Center 2x
+    assert.match(await page.locator('head style').last().textContent(), /scale\(2\)/);
+    await click('Couch magnifier');
+    await click('Couch magnifier');
+    await click('Couch magnifier');
+    await click('Couch magnifier');
+    await click('Couch magnifier'); // back to Off
+    await click('Jumpscare & flash guard');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage['purple.options']).horrorGuard), true);
+    await press('Escape');
 
     // Multiview Pro: Split 70/30, Second quality 720p, Second volume, Main -> Second -> Both, Save current pair
     await click('Multiview');
@@ -299,6 +340,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await click('Channels');
     await page.waitForFunction(() => document.getElementById('purple-panel').textContent.includes('LIVE'));
     assert.match(await page.locator('#purple-panel').textContent(), /● LIVE · 3\.2K · Just Chatting/);
+    assert.match(await page.locator('#purple-panel').textContent(), /Next:.*Elden Ring/);
     await click('Reorder pins');
     await press('ArrowRight');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage['purple.pins'])), ['other', 'example']);
@@ -372,7 +414,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
 
     assert.deepEqual(errors, []);
     console.log(
-      'Packaged v0.9.0 live TV guide, hype radar, spoiler shield, topic pulse, instant replay, scene modes and multiview passed'
+      'Packaged v1.0.0 QR handoff, cinema ticker, magnifier, patrol, horror guard, sentiment, schedule, sparkline, TV guide and multiview passed'
     );
   } finally {
     await browser.close();

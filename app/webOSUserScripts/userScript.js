@@ -35,7 +35,7 @@
     var media = Object.create(null);
     var sessions = [];
     var state = {
-      version: '0.9.0', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
+      version: '1.0.0', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
       adBreaks: 0, returnsToNormal: 0, normalHeight: 0, alternateHeight: 0, lastError: '', events: [],
       shouldHandle: null, muteFallback: false, adMuted: false,
       disable: function () { state.enabled = false; cached = null; },

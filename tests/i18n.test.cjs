@@ -15,6 +15,8 @@ test('localization translates supported languages and falls back cleanly to Engl
   assert.equal(i18n.translate('Español', 'Safe mode'), 'Modo seguro');
   assert.equal(i18n.translate('Français', 'Live TV Guide'), 'Guide TV en direct');
   assert.equal(i18n.translate('Deutsch', 'Spoiler Shield'), 'Spoiler-Schutz');
+  assert.equal(i18n.translate('Français', 'Scan QR on phone'), 'Scanner QR sur mobile');
+  assert.equal(i18n.translate('Español', 'Couch magnifier'), 'Lupa 2× cuadrantes');
   assert.equal(i18n.translate('Français', 'Unknown Label'), 'Unknown Label');
   assert.equal(i18n.translate('UnknownLang', 'Settings'), 'Settings');
 });

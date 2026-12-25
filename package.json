@@ -1,6 +1,6 @@
 {
   "name": "twitch-alt-player-webos",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Twitch TV interface with a local alternate live playback adapter for LG webOS",
   "scripts": {

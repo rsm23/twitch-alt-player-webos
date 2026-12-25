@@ -131,14 +131,15 @@ test('third-party channel emotes use fixed CDNs, anonymous requests and zero-wid
 test('liveStatus queries Twitch anonymously, validates logins and includes stream startedAt',async()=>{
  const calls=[];
  const created='2026-12-25T00:00:00Z';
+ const nextStart='2026-12-26T20:00:00Z';
  const {service}=fixture({fetch:async(url,init)=>{
  calls.push({url,init});
  assert.equal(init.credentials,'omit');assert.ok(!init.headers?.Authorization);
  const body=JSON.parse(init.body);
  assert.deepEqual(body.variables,{l0:'alice',l1:'bob'});
- return Response.json({data:{u0:{login:'alice',stream:{id:'99',title:'Finals Match',viewersCount:2450,createdAt:created,game:{name:'Chess'}}},u1:{login:'bob',stream:null}}});
+ return Response.json({data:{u0:{login:'alice',stream:{id:'99',title:'Finals Match',viewersCount:2450,createdAt:created,game:{name:'Chess'}}},u1:{login:'bob',stream:null,schedule:{nextSegment:{startAt:nextStart,title:'Boss Run',categories:[{name:'Elden Ring'}]}}}}});
  }});
  const status=await service.liveStatus(['Alice','bob','alice','../bad','']);
- assert.deepEqual(status,{alice:{live:true,viewers:2450,game:'Chess',title:'Finals Match',startedAt:Date.parse(created)},bob:{live:false,viewers:0,game:'',title:'',startedAt:0}});
+ assert.deepEqual(status,{alice:{live:true,viewers:2450,game:'Chess',title:'Finals Match',startedAt:Date.parse(created),nextAt:0,nextTitle:'',nextGame:''},bob:{live:false,viewers:0,game:'',title:'',startedAt:0,nextAt:Date.parse(nextStart),nextTitle:'Boss Run',nextGame:'Elden Ring'}});
  assert.equal(calls.length,1);
 });

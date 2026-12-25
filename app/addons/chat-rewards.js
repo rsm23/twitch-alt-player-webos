@@ -189,7 +189,7 @@
         var defs = [], fields = [], vars = {};
         clean.forEach(function (name, i) {
           defs.push('$l' + i + ': String!');
-          fields.push('u' + i + ': user(login: $l' + i + ') { login stream { id title viewersCount createdAt game { name } } }');
+          fields.push('u' + i + ': user(login: $l' + i + ') { login stream { id title viewersCount createdAt game { name } } schedule { nextSegment { startAt title categories { name } } } }');
           vars['l' + i] = name;
         });
         var query = 'query TVAddonLive(' + defs.join(', ') + ') { ' + fields.join(' ') + ' }';
@@ -203,13 +203,18 @@
           clean.forEach(function (name, i) {
             var user = data && data['u' + i];
             var stream = user && user.stream;
+            var seg = user && user.schedule && user.schedule.nextSegment;
             var startedAt = stream && stream.createdAt ? Date.parse(stream.createdAt) : 0;
+            var nextAt = seg && seg.startAt ? Date.parse(seg.startAt) : 0;
             map[name] = {
               live: !!(stream && stream.id),
               viewers: stream && typeof stream.viewersCount === 'number' ? stream.viewersCount : 0,
               game: (stream && stream.game && stream.game.name) || '',
               title: (stream && stream.title) || '',
-              startedAt: isFinite(startedAt) ? startedAt : 0
+              startedAt: isFinite(startedAt) ? startedAt : 0,
+              nextAt: isFinite(nextAt) ? nextAt : 0,
+              nextTitle: (seg && seg.title) || '',
+              nextGame: (seg && Array.isArray(seg.categories) && seg.categories[0] && seg.categories[0].name) || ''
             };
           });
           return map;
@@ -243,7 +248,7 @@
     if (scope.__twitchTVAddons) return scope.__twitchTVAddons;
     var document = scope.document;
     var settings = { seven: false, ffz: false, progress: false, bttv: true, autoPoints: true, autoDrops: true, animatedEmotes: true, zeroWidthEmotes: true };
-    var state = { version: '0.9.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
+    var state = { version: '1.0.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
     scope.__twitchTVAddons = state;
     if (!document || typeof scope.fetch !== 'function') return state;
     var fetch = scope.fetch.bind(scope);
