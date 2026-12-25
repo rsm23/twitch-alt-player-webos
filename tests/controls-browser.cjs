@@ -27,6 +27,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
               '<div class="r-1xq2hnv" id="mod-msg"><img id="mod-badge" alt="Moderator" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><span class="r-19fr07j" id="dark-user" style="color:rgb(20,25,80)">ModUser:</span>Welcome keyword</div>' +
               '<div class="r-1xq2hnv" id="reg-msg"><span class="r-19fr07j">BlockedGuy:</span>Spam</div>' +
               '<div class="r-1xq2hnv" id="cmd-msg"><span class="r-19fr07j">ViewerCmd:</span>!drops check https://example.com</div>' +
+              '<div class="r-1xq2hnv" id="caps-msg"><span class="r-19fr07j">LoudViewer:</span>HELLO EVERYONE THIS IS ALL CAPS</div>' +
               '<div class="r-1xq2hnv" id="extra-msg-1"><span class="r-19fr07j">Viewer1:</span>First chat line</div>' +
               '<div class="r-1xq2hnv" id="extra-msg-2"><span class="r-19fr07j">Viewer2:</span>Second chat line</div>' +
               '<div data-a-target="user-notice-line" id="sub-notice">Someone subscribed!</div>' +
@@ -47,7 +48,13 @@ const { browserOptions } = require('../scripts/preview.cjs');
               login: name,
               stream:
                 name === 'other'
-                  ? { id: '555', viewersCount: 3200, createdAt: started, game: { name: 'Just Chatting' } }
+                  ? {
+                      id: '555',
+                      title: 'Late Night Stream',
+                      viewersCount: 3200,
+                      createdAt: started,
+                      game: { name: 'Just Chatting' }
+                    }
                   : null
             };
           });
@@ -96,6 +103,10 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await page.waitForSelector('#cmd-msg[data-purple-hidden]', { state: 'attached' });
     await click('Hide chat badges');
     await page.waitForSelector('#mod-badge[data-purple-badge-hidden]', { state: 'attached' });
+    await click('Hide ALL-CAPS');
+    await page.waitForSelector('#caps-msg[data-purple-hidden]', { state: 'attached' });
+    await click('Bold chat text');
+    await click('Chat line spacing');
     await click('Chat timestamps');
     await page.waitForSelector('[data-purple-ts]', { state: 'attached' });
     await click('Highlight keywords');
@@ -120,13 +131,13 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await press('Enter');
     await page.waitForSelector('#reg-msg[data-purple-hidden]', { state: 'attached' });
 
-    // Video & Audio: Audio EQ, Screen dim, Warm night tint, Video fit, Captions styling
+    // Video & Audio: Night schedule, Audio EQ, Video preset, Screen dim, Warm night tint, Video fit, Captions styling
     await press('Escape');
     await click('Video & Audio');
+    await click('Night schedule');
     await click('Audio EQ');
-    await click('Screen dim %');
+    await click('Video preset'); // Night OLED -> sets contrast 105, dim 70, warmTint Warm
     assert.equal(await page.locator('#purple-dim').isVisible(), true);
-    await click('Warm night tint');
     assert.equal(await page.locator('#purple-tint').isVisible(), true);
     await click('Video fit');
     assert.equal(await page.locator('video').evaluate((el) => getComputedStyle(el).objectFit), 'cover');
@@ -168,15 +179,33 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await page.locator('#purple-panel input').fill('slots');
     await press('Enter');
 
-    // Diagnostics page
+    // Diagnostics & Watch stats
     await press('Escape');
     await click('Diagnostics');
     const diagText = await page.locator('#purple-panel').textContent();
-    assert.match(diagText, /0\.7\.0/);
+    assert.match(diagText, /0\.8\.0/);
     assert.match(diagText, /Bypassed \/ Off/);
+    await click('Watch stats');
+    assert.match(await page.locator('#purple-panel').textContent(), /Total watch time/);
+
+    // Quick toggles, Channel banner & Remote guide
+    await press('Escape');
+    await press('Escape');
+    await click('Quick toggles');
+    await click('Safe mode');
+    assert.equal(await page.locator('#purple-dim').isVisible(), false);
+    await click('Safe mode');
+    await click('Remote guide');
+    assert.match(await page.locator('#purple-panel').textContent(), /Hold OK/);
+    await press('Escape');
+    await press('Escape');
+    await click('Quick toggles');
+    await click('Channel banner');
+    await page.waitForSelector('#purple-banner', { state: 'visible' });
+    assert.match(await page.locator('#purple-banner').textContent(), /example/);
+    await sendKey(406);
 
     // Multiview Pro: Split 70/30, Second quality 720p, Second volume, Main -> Second -> Both, Save current pair
-    await press('Escape');
     await click('Multiview');
     await click('PiP corner');
     await click('PiP size');
@@ -290,6 +319,10 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await click('Menu scale');
     assert.equal(await page.locator('#purple-panel').evaluate((el) => el.style.width), '680px');
     await click('OLED pixel shift');
+    await click('Reset section');
+    await click('Chat');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage['purple.options']).chatBold), false);
+    await press('Escape');
     await click('Export backup code');
     const backupCode = await page.locator('#purple-panel input').inputValue();
     assert.ok(backupCode.length > 20);
@@ -308,7 +341,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
 
     assert.deepEqual(errors, []);
     console.log(
-      'Packaged v0.7.0 profiles, themes, EQ, chat polish, browse declutter, bookmarks, pairs, VOD/Clips and backup passed'
+      'Packaged v0.8.0 quick toggles, remote guide, channel banner, safe mode, watch stats, presets, profiles and multiview passed'
     );
   } finally {
     await browser.close();

@@ -11,6 +11,8 @@ test('localization translates supported languages and falls back cleanly to Engl
   assert.equal(i18n.translate('Português', 'Multiview'), 'Multitela');
   assert.equal(i18n.translate('Français', 'Viewer profile'), 'Profil spectateur');
   assert.equal(i18n.translate('Deutsch', 'Audio EQ'), 'Audio-EQ');
+  assert.equal(i18n.translate('Français', 'Quick toggles'), 'Accès rapide');
+  assert.equal(i18n.translate('Español', 'Safe mode'), 'Modo seguro');
   assert.equal(i18n.translate('Français', 'Unknown Label'), 'Unknown Label');
   assert.equal(i18n.translate('UnknownLang', 'Settings'), 'Settings');
 });

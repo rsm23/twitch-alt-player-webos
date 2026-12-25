@@ -6,11 +6,13 @@ No Ads Purple is an unofficial Twitch player for LG TVs. It keeps Twitch’s TV 
 
 Ad handling depends on Twitch making an alternate stream available. In-stream sponsorships remain part of the broadcast.
 
-## Features and options (0.7.0)
+## Features and options (0.8.0)
 
-**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [0.7.0 IPK](artifacts/org.twitch.altplayer.tv_0.7.0_all.ipk) and the installation instructions below.
+**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [0.8.0 IPK](artifacts/org.twitch.altplayer.tv_0.8.0_all.ipk) and the installation instructions below.
 
-### Remote shortcuts
+### Quick toggles and Remote shortcuts
+
+Open **Quick toggles** from the main settings menu for one-click access to daily switches (Show chat, Floating overlay, Ad handling, Screen dim, Warm night tint, Night audio, Audio EQ, Safe mode, Channel banner, Remote guide and Audio only). Open **Remote guide** (in **Remote**, **Quick toggles**, or via shortcut) to view a live cheat-sheet of every active remote key and pinned `1`–`9` channel slot.
 
 | Button | Default action |
 | --- | --- |
@@ -24,7 +26,7 @@ Ad handling depends on Twitch making an alternate stream available. In-stream sp
 | Number keys `1`–`9` | Jump directly to pinned favorite #1–#9 (customizable via **Reorder pins**) |
 | Rewind / Fast-Forward | Skip backward or forward by the configured VOD skip step on recorded videos and clips |
 
-In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, **Quality**, **Channels**, **Go to channel**, **Bookmark**, **Audio only**, **Switch audio**, **Swap streams**, **Night audio**, **Night dim**, **Ad block**, **Statistics** or **Off**. Off leaves the key to Twitch. You can also toggle **CH+/CH- favorite surfing** and **Number keys 1–9 pins** independently. Some remotes and webOS versions reserve buttons or handle holds themselves. Text fields use the TV keyboard.
+In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, **Quality**, **Channels**, **Go to channel**, **Channel info**, **Remote guide**, **Bookmark**, **Audio only**, **Switch audio**, **Swap streams**, **Night audio**, **Night dim**, **Ad block**, **Statistics** or **Off**. Off leaves the key to Twitch. You can also toggle **CH+/CH- favorite surfing** and **Number keys 1–9 pins** independently. Some remotes and webOS versions reserve buttons or handle holds themselves. Text fields use the TV keyboard.
 
 ### Playback
 
@@ -35,6 +37,9 @@ In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, 
 | Ad handling | On by default. Turn off globally, or override per channel when a channel profile is active, to pass Twitch's live stream through unmodified. |
 | Ad-break indicator | On by default. Shows a brief toast and subtle HUD badge when switching to the alternate stream during an ad break, when muted on fallback, and when normal quality resumes. |
 | Mute if backup fails | Off by default. If Twitch refuses an alternate stream token during a detected ad break, automatically mutes playback until clean segments return instead of raising a network error. |
+| Ad-break dim veil | On by default. Covers playback with a calm dark veil while **Mute if backup fails** is active so flashing commercials don't light up a dark room. |
+| Post-ad catch-up | On by default. Gently nudges live playback back toward the live edge 3 seconds after returning from an ad break if latency drifted more than 4 seconds. |
+| Channel banner | On by default. Briefly shows a cable-TV-style info banner (channel name, live badge, viewer count, game, uptime, quality and stream title) when switching channels, or anytime on demand via **Channel info**. |
 | Smart quality | Off by default. After six stalled checks above 480p, reload at 720p or 480p. Retry the preferred quality after three minutes and at least a minute of steady playback. Reloads briefly interrupt viewing. |
 | Auto recovery | On by default. Reopen after 15 stalled checks or a player error. Automatic retries are spaced at least a minute apart and suspended in settings, audio-only mode and multiview. |
 | Live delay | Normal leaves timing to Twitch. Low seeks toward two seconds behind the seekable edge. Stable aims for nine seconds of headroom. These are targets for seekable live streams. Low may buffer more. |
@@ -58,38 +63,43 @@ In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, 
 
 | Option | What it does |
 | --- | --- |
+| Night schedule | Automatic evening window (`Off`, `21:00–07:00`, `22:00–07:00`, `23:00–07:00`, `00:00–08:00`) that automatically activates dark-room dimming (`70%`), warm tint, Normal night audio and Bass cut at night without overwriting daytime preferences. |
 | Night audio | Dynamic range compressor (**Off**, **Normal**, **Strong**) using Web Audio to level loud spikes and quiet voices without changing the TV's volume. Created lazily only when enabled. |
-| Audio EQ | 3-band Web Audio equalizer presets: **Off**, **Voice clarity** (boosts speech for commentary/Just Chatting), **Bass cut** (reduces late-night subwoofer rumble) and **Crisp**. |
+| Audio EQ | 3-band Web Audio equalizer presets: **Off**, **Voice clarity** (boosts speech for commentary/Just Chatting), **Bass cut** (reduces late-night subwoofer rumble) and **Crisp**. Can be overridden per channel. |
 | Volume boost % | Software gain boost (`100%`–`200%`) for quiet broadcasts. |
 | Audio delay (ms) | Lip-sync delay (`0`–`500 ms` in 50 ms steps) via Web Audio `DelayNode` for Bluetooth headphones or soundbar audio drift. |
+| Video preset | One-click picture profiles (**Standard**, **Night OLED**, **Sports**, **Cinema**) that tune contrast, saturation, dimming and warm tint together. |
+| Contrast % / Saturation % | Software picture adjustments (`80%`–`130%` contrast, `70%`–`130%` saturation), applied only when non-default. |
 | Screen dim % | Software dark overlay (`100%` down to `25%`) that dims the broadcast and Twitch interface for dark-room OLED viewing while keeping No Ads Purple menus readable. |
 | Warm night tint | Blue-light reduction overlay (**Off**, **Warm**, **Amber**) for comfortable late-night viewing. |
-| Video fit | Adjusts framing of the main player: **Fit** (native 16:9), **Fill** (`object-fit: cover` for letterboxed/ultrawide broadcasts), **Zoom 110%** or **Zoom 125%**. |
+| Video fit | Adjusts framing of the main player: **Fit** (native 16:9), **Fill** (`object-fit: cover` for letterboxed/ultrawide broadcasts), **Zoom 110%** or **Zoom 125%**. Can be overridden per channel. |
+| Hide idle cursor | On by default. Hides the LG Magic Remote pointer after 3 seconds of inactivity during playback. |
+| Hide player chrome | Off by default. Hides lingering Twitch player overlay gradients after 3 seconds of idle playback, restoring immediately on input. |
 | Captions size | Custom font size (`Native`, `24`, `32`, `40`, `48` px) for Twitch closed captions. |
 | Captions color | Custom text color (`Native`, `White`, `Yellow`, `Cyan`) for closed captions. |
 | Captions background % | Custom backdrop opacity (`Native`, `0%`, `50%`, `75%`, `100%`) for closed captions. |
 
 ### Channels, alerts and preferences
 
-- **Channels** lists pinned favorites first (numbered `1`–`9` for direct keypad access), followed by up to 12 recent channels. Live status, viewer counts and current game/category are fetched anonymously and sorted live-first.
-- Use **Go to channel** to open any Twitch login directly without navigating Twitch's search UI, **Reorder pins** to move pinned favorites up/down into exact `1`–`9` keypad slots, **Refresh live status** to update immediately, pin/unpin the current channel, jump to the previous channel or clear recent history.
+- **Channels** lists pinned favorites first (numbered `1`–`9` for direct keypad access), followed by up to 12 recent channels. Live status, viewer counts, stream titles and current game/category are fetched anonymously and sorted live-first.
+- Use **Go to channel** to open any Twitch login directly without navigating Twitch's search UI, **Reorder pins** to move pinned favorites up/down into exact `1`–`9` keypad slots, **Channel banner** to display stream details on demand, **Refresh live status** to update immediately, pin/unpin the current channel, jump to the previous channel or clear recent history.
 - **Favorite live alerts** (on by default) checks pinned favorites periodically in the background and shows a toast when a pinned streamer goes live while you are watching another channel. Press **Green** within 10 seconds to jump straight to them.
 - **Blocked channels** and **Blocked categories** hide unwanted streams or game categories from Twitch's Home and Browse grids on this TV.
-- Turn on **Remember for** while watching to give that streamer separate quality, chat visibility, channel volume (in 10% steps) and **Channel ad handling** overrides. These controls affect the player, leaving the TV's master volume alone. Disable the profile to return to global settings.
-- **Preferences → Viewer profile** lets up to three household viewers (`Default`, `Profile 2`, `Profile 3` — all renameable) keep separate pinned favorites, recent channels, bookmarks, multiview pairs, chat layout, language and preferences on the same TV.
-- **Preferences** also offers **UI language** (`English`, `Français`, `Español`, `Deutsch`, `Português`), **Menu theme** (`Purple`, `AMOLED Black`, `Midnight Blue`, `Emerald`, `High Contrast`), **Menu side** (`Right` or `Left`), **Menu scale** (`Compact`, `Normal` or `Large`), **Start on** (`Home`, `Following` or `Last channel`), **Dim idle overlays** (after 1 minute of inactivity), **OLED pixel shift** (gently shifts HUD and overlay chat every 2 minutes), and **Update alerts** / **Check for updates** (checks the public GitHub download repository at most once per day).
-- **Export backup code** and **Import backup code** copy or restore the active viewer profile's settings, pinned favorites, filters, bookmarks, multiview pairs and per-channel profiles using a compact text code (handy across TVs or after clearing site data).
-- **Reset all settings** (two-step confirmation) clears all saved options, pins, recent history, VOD positions, bookmarks, multiview pairs and channel profiles for the active viewer profile back to defaults without signing you out of Twitch.
+- Turn on **Remember for** while watching to give that streamer separate quality, chat visibility, channel volume (in 10% steps), **Channel ad handling**, **Channel video fit** and **Channel audio EQ** overrides. These controls affect the player, leaving the TV's master volume alone. Disable the profile to return to global settings.
+- **Preferences → Viewer profile** lets up to three household viewers (`Default`, `Profile 2`, `Profile 3` — all renameable) keep separate pinned favorites, recent channels, bookmarks, multiview pairs, watch stats, chat layout, language and preferences on the same TV.
+- **Preferences** also offers **UI language** (`English`, `Français`, `Español`, `Deutsch`, `Português`), **Menu theme** (`Purple`, `AMOLED Black`, `Midnight Blue`, `Emerald`, `High Contrast`), **Menu side** (`Right` or `Left`), **Menu scale** (`Compact`, `Normal` or `Large`), **Start on** (`Home`, `Following` or `Last channel`), **Dim idle overlays** (after 1 minute of inactivity), **OLED pixel shift** (gently shifts HUD and overlay chat every 2 minutes), **Safe mode** (temporarily pauses all CSS/chat/audio overlays while keeping core ad-blocking active), and **Update alerts** / **Check for updates**.
+- **Export backup code** and **Import backup code** copy or restore the active viewer profile's settings, pinned favorites, filters, bookmarks, multiview pairs and per-channel profiles using a compact text code.
+- **Reset section** resets just one category (`Playback`, `Video & Audio`, `Chat`, `Multiview` or `Remote`) back to defaults without losing your pins or profiles. **Reset all settings** (two-step confirmation) clears all saved data for the active viewer profile without signing you out of Twitch.
 
 ### Chat and rewards
 
 - **Show chat** controls visibility of Twitch's existing panel. Open chat in Twitch first if it hasn't been loaded.
-- **Floating overlay** floats chat on top of full-width 16:9 video with a translucent dark backdrop instead of shrinking the stream.
-- Customize **Text size** (`Native`, `22`, `28`, `34`, `40` px), **Opacity %** (`30%`–`100%`), **Width** (`Native` or `20%`–`40%`) and **Position** (`Native`, `Left`, `Right`).
+- **Floating overlay** floats chat on top of full-width 16:9 video with a translucent dark backdrop instead of shrinking the stream. Pair with **Quiet chat auto-hide** to fade the overlay out automatically after 20 seconds of silence and wake it when new messages arrive.
+- Customize **Bold chat text**, **Chat line spacing** (`Normal`, `Compact`, `Relaxed`), **Text size** (`Native`, `22`, `28`, `34`, `40` px), **Opacity %** (`30%`–`100%`), **Width** (`Native` or `20%`–`40%`) and **Position** (`Native`, `Left`, `Right`).
 - Enable **BetterTTV**, **7TV** and **FrankerFaceZ** independently for global and channel emotes. BetterTTV starts enabled. For duplicate codes, FrankerFaceZ takes priority over 7TV, then BetterTTV.
 - **Animated emotes** (on by default) can be turned off to display animated third-party emotes as plain text codes, reducing motion and CPU load on older TVs.
 - **Zero-width emotes** (on by default) layers zero-width overlay emotes from 7TV, BetterTTV and FrankerFaceZ directly on top of the preceding emote.
-- Living-room readability tools include **High-contrast usernames** (brightens dark unreadable names on dark backgrounds), **Hide !commands & links** (filters `!command` and URL spam), **Hide chat badges** (declutters chat while keeping emotes), **Chat pace limit** (`Off`, `1 / sec`, `2 / sec`, `3 / sec` — slows rapid chats while letting moderators, VIPs and highlighted lines through), **Chat timestamps** (`HH:MM`), **Alternating rows** shading, and comma-separated **Highlight keywords** (words or usernames highlighted with a soft purple accent).
+- Living-room readability tools include **High-contrast usernames** (brightens dark unreadable names on dark backgrounds), **Hide !commands & links** (filters `!command` and URL spam), **Hide chat badges** (declutters chat while keeping emotes), **Hide ALL-CAPS** (filters all-caps spam lines), **Chat pace limit** (`Off`, `1 / sec`, `2 / sec`, `3 / sec` — slows rapid chats while letting moderators, VIPs and highlighted lines through), **Chat timestamps** (`HH:MM`), **Alternating rows** shading, and comma-separated **Highlight keywords** (words or usernames highlighted with a soft purple accent).
 - Chat filters include **Mods & VIPs only** (for high-volume chats), **Hide sub & gift notices**, **Hide common bots** (Nightbot, StreamElements, Streamlabs, Moobot, Fossabot and Wizebot), **Hide repeats**, **Hide emote spam** (six or more images), comma-separated **Blocked words** and comma-separated **Blocked users**. Matching ignores case and affects only this TV.
 - **Rewards** has separate switches for bonus point claims, earned Drop claims and successful claim notifications, all on by default. **Drop progress** shows watched and required minutes for the eligible unclaimed inventory item closest to completion. The item can belong to another channel. Progress works with automatic claims disabled.
 
@@ -104,9 +114,9 @@ In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, 
 
 The second player requests an H.264 rendition nearest to your chosen **Second quality** (`360p`, `480p` or `720p`). This requires native HLS playback, sufficient bandwidth and two simultaneous video decoders. If startup fails, the app removes the second player. Main-stream quality controls and automatic ad handoffs apply to the primary player. Switching the primary channel manually ends multiview.
 
-### Diagnostics
+### Diagnostics and Watch stats
 
-Open **Diagnostics** from the main settings menu to inspect live runtime state from the couch without a web inspector: app version, active viewer profile, active/bypassed ad handling state, current stream mode (`normal` / `alternate` / `ad-muted`), ad breaks handled and restored, normal/alternate stream resolutions, loaded and decorated emote counts, claimed point/Drop counts, recent timestamped ad-break transitions and any last error message.
+Open **Diagnostics** from the main settings menu to inspect live runtime state from the couch without a web inspector: app version, active viewer profile, Safe mode and Night schedule state, active/bypassed ad handling state, current stream mode (`normal` / `alternate` / `ad-muted`), ad breaks handled and restored, normal/alternate stream resolutions, loaded and decorated emote counts, claimed point/Drop counts, recent timestamped ad-break transitions and any last error message. Open **Watch stats** inside Diagnostics to view local all-time watch hours, cumulative ad breaks handled and your top 5 most-watched channels (stored locally on the TV and clearable anytime).
 
 ### Data and compatibility
 
@@ -166,7 +176,7 @@ Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid
 If you have the webOS CLI and a configured device, run these commands from a checkout of this repository. Replace `YOUR_DEVICE` with the device name. The second command launches the app.
 
 ```powershell
-ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.7.0_all.ipk
+ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_0.8.0_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
@@ -248,7 +258,7 @@ window.__twitchTVAddons.configure({ bttv: true, autoPoints: true, autoDrops: tru
 
 ## Verification and limits
 
-The 0.7.0 browser fixtures exercise the assembled script with simulated remote input, household viewer profiles, menu themes, ad-block bypass/mute fallback and indicators, floating overlay chat, living-room chat upgrades (high-contrast usernames, `!command`/link filtering, badge hiding, highlights, timestamps, shading, rate limiting, zero-width emote stacking, bots, Mods/VIPs, blocked users, notices), Home/Browse declutter, live-status favorite sorting, pin reordering, direct channel jump, `CH+`/`CH-` and `1`–`9` shortcuts, HUD clock/watch timer/uptime/corner, night dim, warm tint, video fit, audio EQ, closed captions styling, UI localization, menu side/scale, settings backup/import, VOD speed/skip/resume, Clip auto-loop, moment bookmarks, OLED pixel shift, drifting Audio-Only clock, smart sleep timer (fade-out & sleep on stream end), diagnostics with event history, reset and mocked multiview (PiP, Split 50/50, Split 70/30, saved pairs, second volume/quality, Main/Second/Both audio, Swap). Unit tests cover quality selection (including `audio_only` and configurable second-stream target quality), per-channel ad-block bypass, optional ad-break mute fallback, anonymous live status with stream start timestamps, animated and zero-width emote metadata, localization fallbacks, additional emote providers and progress without claims. Physical LG remote behavior, Web Audio CORS/EQ/delay handling on TV firmware, real simultaneous decoding, live latency and recovery, account-specific rewards and third-party service availability still need verification on a TV. The hardware results below refer to earlier versions.
+The 0.8.0 browser fixtures exercise the assembled script with simulated remote input, Quick toggles, Remote guide, TV channel info banner, scheduled Auto Night mode, Safe mode, single-section reset, local watch stats, household viewer profiles, menu themes, ad-block bypass/mute fallback/dim veil/catch-up and indicators, floating overlay chat, living-room chat upgrades (quiet chat auto-hide, bold text, line spacing, ALL-CAPS filter, high-contrast usernames, `!command`/link filtering, badge hiding, highlights, timestamps, shading, rate limiting, zero-width emote stacking, bots, Mods/VIPs, blocked users, notices), Home/Browse declutter, live-status favorite sorting, pin reordering, direct channel jump, `CH+`/`CH-` and `1`–`9` shortcuts, HUD clock/watch timer/uptime/corner, video presets, contrast/saturation, night dim, warm tint, video fit, audio EQ, cursor/chrome auto-hide, closed captions styling, UI localization, menu side/scale, settings backup/import, VOD speed/skip/resume, Clip auto-loop, moment bookmarks, OLED pixel shift, drifting Audio-Only clock, smart sleep timer (fade-out & sleep on stream end), diagnostics with event history, reset and mocked multiview (PiP, Split 50/50, Split 70/30, saved pairs, second volume/quality, Main/Second/Both audio, Swap). Unit tests cover quality selection (including `audio_only` and configurable second-stream target quality), per-channel ad-block bypass, optional ad-break mute fallback, anonymous live status with stream title and start timestamps, animated and zero-width emote metadata, localization fallbacks, additional emote providers and progress without claims. Physical LG remote behavior, Web Audio CORS/EQ/delay handling on TV firmware, real simultaneous decoding, live latency and recovery, account-specific rewards and third-party service availability still need verification on a TV. The hardware results below refer to earlier versions.
 
 The automated checks cover the existing playback behavior plus add-on transport isolation, emote token parsing, signed-out sessions, bonus eligibility, earned Drop eligibility, duplicate claims, stale channel/authentication changes, claim failures and rate limiting. `npm run test:browser` verifies emote rendering, native text-node identity across React-style updates, preserved focus/network APIs, reversible emote display and mocked point/Drop claims. It performs no claims against a real account.
 

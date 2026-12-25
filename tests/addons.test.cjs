@@ -136,9 +136,9 @@ test('liveStatus queries Twitch anonymously, validates logins and includes strea
  assert.equal(init.credentials,'omit');assert.ok(!init.headers?.Authorization);
  const body=JSON.parse(init.body);
  assert.deepEqual(body.variables,{l0:'alice',l1:'bob'});
- return Response.json({data:{u0:{login:'alice',stream:{id:'99',viewersCount:2450,createdAt:created,game:{name:'Chess'}}},u1:{login:'bob',stream:null}}});
+ return Response.json({data:{u0:{login:'alice',stream:{id:'99',title:'Finals Match',viewersCount:2450,createdAt:created,game:{name:'Chess'}}},u1:{login:'bob',stream:null}}});
  }});
  const status=await service.liveStatus(['Alice','bob','alice','../bad','']);
- assert.deepEqual(status,{alice:{live:true,viewers:2450,game:'Chess',startedAt:Date.parse(created)},bob:{live:false,viewers:0,game:'',startedAt:0}});
+ assert.deepEqual(status,{alice:{live:true,viewers:2450,game:'Chess',title:'Finals Match',startedAt:Date.parse(created)},bob:{live:false,viewers:0,game:'',title:'',startedAt:0}});
  assert.equal(calls.length,1);
 });
