@@ -13,20 +13,27 @@ const { browserOptions } = require('../scripts/preview.cjs');
         const url = new URL(r.request().url());
         const isVod = url.pathname.startsWith('/videos/');
         const isClip = url.pathname.startsWith('/clips/');
+        const isHome = url.pathname === '/' || url.pathname === '/directory';
         return r.fulfill({
           contentType: 'text/html',
-          body:
-            '<button autofocus>Native</button><main><video></video><aside>' +
-            '<div class="r-1xq2hnv" id="bot-msg"><span class="r-19fr07j">Nightbot:</span>Hello</div>' +
-            '<div class="r-1xq2hnv" id="mod-msg"><img alt="Moderator" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><span class="r-19fr07j">ModUser:</span>Welcome keyword</div>' +
-            '<div class="r-1xq2hnv" id="reg-msg"><span class="r-19fr07j">BlockedGuy:</span>Spam</div>' +
-            '<div class="r-1xq2hnv" id="extra-msg-1"><span class="r-19fr07j">Viewer1:</span>First chat line</div>' +
-            '<div class="r-1xq2hnv" id="extra-msg-2"><span class="r-19fr07j">Viewer2:</span>Second chat line</div>' +
-            '<div data-a-target="user-notice-line" id="sub-notice">Someone subscribed!</div>' +
-            '</aside></main>' +
-            (isVod || isClip
-              ? '<script>var v=document.querySelector("video"),t=50;Object.defineProperties(v,{duration:{get:function(){return 600;}},currentTime:{get:function(){return t;},set:function(x){t=x;}}});</script>'
-              : '')
+          body: isHome
+            ? '<button autofocus>Native</button><main>' +
+              '<article id="card-blocked"><a href="/spammer">Spammer · Just Chatting</a></article>' +
+              '<article id="card-cat"><a href="/goodguy">GoodGuy · Slots Casino</a></article>' +
+              '<article id="card-keep"><a href="/chesspro">ChessPro · Chess</a></article>' +
+              '</main>'
+            : '<button autofocus>Native</button><main><video></video><aside>' +
+              '<div class="r-1xq2hnv" id="bot-msg"><span class="r-19fr07j">Nightbot:</span>Hello</div>' +
+              '<div class="r-1xq2hnv" id="mod-msg"><img id="mod-badge" alt="Moderator" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><span class="r-19fr07j" id="dark-user" style="color:rgb(20,25,80)">ModUser:</span>Welcome keyword</div>' +
+              '<div class="r-1xq2hnv" id="reg-msg"><span class="r-19fr07j">BlockedGuy:</span>Spam</div>' +
+              '<div class="r-1xq2hnv" id="cmd-msg"><span class="r-19fr07j">ViewerCmd:</span>!drops check https://example.com</div>' +
+              '<div class="r-1xq2hnv" id="extra-msg-1"><span class="r-19fr07j">Viewer1:</span>First chat line</div>' +
+              '<div class="r-1xq2hnv" id="extra-msg-2"><span class="r-19fr07j">Viewer2:</span>Second chat line</div>' +
+              '<div data-a-target="user-notice-line" id="sub-notice">Someone subscribed!</div>' +
+              '</aside></main>' +
+              (isVod || isClip
+                ? '<script>var v=document.querySelector("video"),t=50;Object.defineProperties(v,{duration:{get:function(){return 600;}},currentTime:{get:function(){return t;},set:function(x){t=x;}}});</script>'
+                : '')
         });
       }
       if (r.request().url().includes('gql.twitch.tv')) {
@@ -74,7 +81,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
     assert.equal(await page.locator('aside').isVisible(), false);
     await sendKey(403);
 
-    // Chat upgrades: overlay, animated/zero-width toggles, timestamps, highlights, rate limit, bots, notices, blocked users
+    // Chat upgrades: overlay, high-contrast usernames, hide !commands/links, hide badges, timestamps, highlights, rate limit, bots, notices, blocked users
     await sendKey(406);
     await click('Chat');
     await click('Floating overlay');
@@ -83,6 +90,12 @@ const { browserOptions } = require('../scripts/preview.cjs');
     assert.equal(await page.evaluate(() => __twitchTVAddons.settings.animatedEmotes), false);
     await click('Zero-width emotes');
     assert.equal(await page.evaluate(() => __twitchTVAddons.settings.zeroWidthEmotes), false);
+    await click('High-contrast usernames');
+    await page.waitForSelector('#dark-user[data-purple-contrast]', { state: 'attached' });
+    await click('Hide !commands & links');
+    await page.waitForSelector('#cmd-msg[data-purple-hidden]', { state: 'attached' });
+    await click('Hide chat badges');
+    await page.waitForSelector('#mod-badge[data-purple-badge-hidden]', { state: 'attached' });
     await click('Chat timestamps');
     await page.waitForSelector('[data-purple-ts]', { state: 'attached' });
     await click('Highlight keywords');
@@ -107,9 +120,10 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await press('Enter');
     await page.waitForSelector('#reg-msg[data-purple-hidden]', { state: 'attached' });
 
-    // Video & Audio: Screen dim, Warm night tint, Video fit, Captions styling
+    // Video & Audio: Audio EQ, Screen dim, Warm night tint, Video fit, Captions styling
     await press('Escape');
     await click('Video & Audio');
+    await click('Audio EQ');
     await click('Screen dim %');
     assert.equal(await page.locator('#purple-dim').isVisible(), true);
     await click('Warm night tint');
@@ -119,16 +133,26 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await click('Captions size');
     assert.match(await page.locator('head style').last().textContent(), /video::cue\{font-size:24px/);
 
-    // HUD clock, watch timer, corner placement
+    // Playback: Mute fallback, Drifting Audio-Only clock, Bookmarks, HUD clock/timer/corner, Sleep timer + Sleep on end
     await press('Escape');
     await click('Playback');
+    await click('Mute if backup fails');
+    assert.equal(await page.evaluate(() => __twitchAltPlayer.muteFallback), true);
+    await click('Audio-only screen');
+    await click('Bookmark moment');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage['purple.bookmarks']).length), 1);
     await click('HUD clock');
     await click('Watch timer');
     await click('HUD corner');
     await page.waitForFunction(() => document.getElementById('purple-hud').textContent.includes('Watch '));
     assert.equal(await page.locator('#purple-hud').evaluate((el) => el.style.right), '3vw');
+    await click('Sleep timer');
+    await click('Sleep when stream ends');
+    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage['purple.sleepOnEnd'])), true);
+    await click('30 minutes');
+    assert.ok(await page.evaluate(() => Number(sessionStorage['purple.sleep']) > Date.now()));
 
-    // Channels: Pin, channel profile + per-channel ad-block bypass
+    // Channels: Pin, profile, per-channel ad bypass, browse declutter rules
     await press('Escape');
     await click('Channels');
     await click('Pin example');
@@ -137,24 +161,21 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await click('Channel ad handling');
     assert.equal(await page.evaluate(() => __twitchAltPlayer.shouldHandle('example')), false);
     assert.equal(await page.evaluate(() => __twitchAltPlayer.shouldHandle('other')), true);
-
-    // Sleep timer
-    await press('Escape');
-    await click('Playback');
-    await click('Sleep timer');
-    await click('30 minutes');
-    assert.ok(await page.evaluate(() => Number(sessionStorage['purple.sleep']) > Date.now()));
+    await click('Blocked channels');
+    await page.locator('#purple-panel input').fill('spammer');
+    await press('Enter');
+    await click('Blocked categories');
+    await page.locator('#purple-panel input').fill('slots');
+    await press('Enter');
 
     // Diagnostics page
     await press('Escape');
-    await press('Escape');
-    await sendKey(406);
     await click('Diagnostics');
     const diagText = await page.locator('#purple-panel').textContent();
-    assert.match(diagText, /0\.6\.0/);
+    assert.match(diagText, /0\.7\.0/);
     assert.match(diagText, /Bypassed \/ Off/);
 
-    // Multiview Pro: Split 70/30, Second quality 720p, Second volume, Main -> Second -> Both
+    // Multiview Pro: Split 70/30, Second quality 720p, Second volume, Main -> Second -> Both, Save current pair
     await press('Escape');
     await click('Multiview');
     await click('PiP corner');
@@ -185,6 +206,8 @@ const { browserOptions } = require('../scripts/preview.cjs');
     assert.equal(await page.locator('[data-purple-second]').evaluate((v) => v.style.width), '30vw');
     await sendKey(406);
     await click('Multiview');
+    await click('Save current pair');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage['purple.mvPairs']).length), 1);
     await click('Listen to');
     assert.deepEqual(
       await page.locator('video').evaluateAll((v) => v.map((n) => n.muted)),
@@ -200,7 +223,14 @@ const { browserOptions } = require('../scripts/preview.cjs');
     assert.equal(await page.locator('video').count(), 1);
     assert.equal(await page.locator('video').evaluate((v) => v.muted), false);
 
-    // Pin reordering + Live status sorting + CH+ channel surfing
+    // Home / Browse declutter hides blocked channel & category cards
+    await page.goto('https://lg.tv.twitch.tv/directory');
+    await page.waitForSelector('#card-blocked[data-purple-browse-hidden]', { state: 'attached' });
+    await page.waitForSelector('#card-cat[data-purple-browse-hidden]', { state: 'attached' });
+    assert.equal(await page.locator('#card-keep').getAttribute('data-purple-browse-hidden'), null);
+
+    // Pin reordering + Live status sorting + CH+ surfing
+    await page.goto('https://lg.tv.twitch.tv/example');
     await page.evaluate(() => {
       localStorage['purple.pins'] = JSON.stringify(['example', 'other']);
     });
@@ -208,17 +238,14 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await sendKey(406);
     await click('Channels');
     await page.waitForFunction(() => document.getElementById('purple-panel').textContent.includes('LIVE'));
-    const chanText = await page.locator('#purple-panel').textContent();
-    assert.match(chanText, /● LIVE · 3\.2K · Just Chatting/);
+    assert.match(await page.locator('#purple-panel').textContent(), /● LIVE · 3\.2K · Just Chatting/);
     await click('Reorder pins');
-    await press('ArrowRight'); // moves 'example' from slot 1 to slot 2 -> ['other', 'example']
+    await press('ArrowRight');
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage['purple.pins'])), ['other', 'example']);
     await press('Escape');
     await press('Escape');
     await press('Escape');
     await Promise.all([page.waitForURL('**/other'), sendKey(427)]);
-
-    // Number key 2 jumps to slot #2 ('example')
     await Promise.all([page.waitForURL('**/example'), sendKey(50)]);
 
     // VOD speed, Fast-Forward skip & VOD resume bookmark
@@ -243,13 +270,26 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await click('Auto-loop Clips');
     assert.equal(await page.locator('video').evaluate((v) => v.loop), true);
 
-    // Preferences: UI Language (Français), Menu side (Left), Menu scale, Backup export/import, Reset
+    // Preferences: Viewer profiles isolation, Menu theme, Menu side/scale, Backup export/import, Language, Reset
     await press('Escape');
     await click('Preferences');
+    await click('Viewer profile');
+    await click('Profile 2');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage['purple.viewer']).active), 'p2');
+    assert.equal(await page.evaluate(() => __twitchAltPlayer.quality('example')), 'Auto');
+    await click('Default');
+    assert.equal(await page.evaluate(() => __twitchAltPlayer.quality('example')), 'Source');
+    await press('Escape');
+    await click('Menu theme'); // AMOLED Black
+    assert.equal(
+      await page.locator('#purple-panel').evaluate((el) => getComputedStyle(el).backgroundColor),
+      'rgb(0, 0, 0)'
+    );
     await click('Menu side');
     assert.equal(await page.locator('#purple-panel').evaluate((el) => el.style.left), '3vw');
     await click('Menu scale');
     assert.equal(await page.locator('#purple-panel').evaluate((el) => el.style.width), '680px');
+    await click('OLED pixel shift');
     await click('Export backup code');
     const backupCode = await page.locator('#purple-panel input').inputValue();
     assert.ok(backupCode.length > 20);
@@ -260,7 +300,6 @@ const { browserOptions } = require('../scripts/preview.cjs');
     await click('Confirmer réinitialisation');
     assert.equal(await page.evaluate(() => localStorage.getItem('purple.options')), null);
     assert.equal(await page.evaluate(() => __twitchAltPlayer.quality('example')), 'Auto');
-    // Import saved backup code and verify pins & settings restore cleanly!
     await click('Import backup code');
     await page.locator('#purple-panel input').fill(backupCode);
     await press('Enter');
@@ -269,7 +308,7 @@ const { browserOptions } = require('../scripts/preview.cjs');
 
     assert.deepEqual(errors, []);
     console.log(
-      'Packaged v0.6.0 remote, localization, backup, HUD, chat, pin reorder, VOD/Clips and multiview Pro passed'
+      'Packaged v0.7.0 profiles, themes, EQ, chat polish, browse declutter, bookmarks, pairs, VOD/Clips and backup passed'
     );
   } finally {
     await browser.close();

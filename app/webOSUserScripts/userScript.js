@@ -35,9 +35,9 @@
     var media = Object.create(null);
     var sessions = [];
     var state = {
-      version: '0.6.0', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
+      version: '0.7.0', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
       adBreaks: 0, returnsToNormal: 0, normalHeight: 0, alternateHeight: 0, lastError: '', events: [],
-      shouldHandle: null,
+      shouldHandle: null, muteFallback: false, adMuted: false,
       disable: function () { state.enabled = false; cached = null; },
       enable: function () { state.enabled = true; }
     };
@@ -181,17 +181,26 @@
       state.normalHeight = entry.variant.height;
       state.bandwidth = entry.variant.bandwidth;
       if (!handling(entry.session.channel)) {
+        state.adMuted = false;
         changeMode('normal');
         return Promise.resolve(text);
       }
       if (hls.tailIsAd(normal)) {
         return (standby || getBackup(entry.session, entry.variant, signal)).then(function (alternate) {
+          state.adMuted = false;
           var result = entry.timeline.update(alternate, 'alternate');
           state.playlistRequests++;
           changeMode('alternate');
           return result.text;
+        }).catch(function (error) {
+          if (!state.muteFallback) throw error;
+          state.lastError = error.message || 'Alternate stream unavailable; muted during ad.';
+          state.adMuted = true;
+          changeMode('ad-muted');
+          return text;
         });
       }
+      state.adMuted = false;
       var result = entry.timeline.update(normal, 'normal');
       changeMode('normal');
       var includesAds = normal.segments.some(function (segment) { return segment.ad; });

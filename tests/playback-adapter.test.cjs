@@ -186,3 +186,20 @@ test('secondary stream selects variant closest to requested target height',async
  assert.equal(await state.secondary('second',720),hdURL);
  assert.equal(await state.secondary('second',360),backupURL);
 });
+test('optional muteFallback passes playlist with adMuted flag when alternate token fails',async()=>{
+ const {scope,controls}=environment();
+ const state=adapter.install(scope);
+ state.muteFallback=true;
+ controls.rejectToken=true;
+ await scope.fetch(live);
+ controls.ad=true;
+ const text=await (await scope.fetch(normalURL)).text();
+ assert.match(text,/stitched-ad/);
+ assert.equal(state.adMuted,true);
+ assert.equal(state.mode,'ad-muted');
+ controls.ad=false;
+ controls.sequence=103;
+ await scope.fetch(normalURL);
+ assert.equal(state.adMuted,false);
+ assert.equal(state.mode,'normal');
+});

@@ -2,7 +2,8 @@
   'use strict';
   if (location.hostname !== 'lg.tv.twitch.tv' || w.top !== w || !w.__twitchTVAddons || !w.__twitchAltPlayer)
     return;
-  var VERSION = '0.6.0',
+  var VERSION = '0.7.0',
+    VIEWER_IDS = ['default', 'p2', 'p3'],
     addon = w.__twitchTVAddons,
     player = w.__twitchAltPlayer,
     i18n = w.__twitchPurpleI18n || {
@@ -11,7 +12,69 @@
         return key;
       }
     };
-  function read(key, fallback, temporary) {
+  var THEMES = {
+    Purple: {
+      bg: 'rgba(19,14,30,.97)',
+      border: '1px solid #594479',
+      accent: '#c5a5ff',
+      focusBg: '#733adb',
+      focusFg: '#ffffff',
+      focusValFg: '#f4ecff',
+      rowBg: '#241d33',
+      rowFg: '#ffffff',
+      valFg: '#e3d5ff',
+      muted: '#c8bfd7'
+    },
+    'AMOLED Black': {
+      bg: '#000000',
+      border: '1px solid #2b2b2b',
+      accent: '#c5a5ff',
+      focusBg: '#733adb',
+      focusFg: '#ffffff',
+      focusValFg: '#f4ecff',
+      rowBg: '#111111',
+      rowFg: '#ffffff',
+      valFg: '#d9c6ff',
+      muted: '#9e9e9e'
+    },
+    'Midnight Blue': {
+      bg: 'rgba(10,18,34,.97)',
+      border: '1px solid #2b4c7e',
+      accent: '#8ec5ff',
+      focusBg: '#2563eb',
+      focusFg: '#ffffff',
+      focusValFg: '#eff6ff',
+      rowBg: '#16243d',
+      rowFg: '#ffffff',
+      valFg: '#bfdbfe',
+      muted: '#94a3b8'
+    },
+    Emerald: {
+      bg: 'rgba(9,24,20,.97)',
+      border: '1px solid #1f6f5b',
+      accent: '#6ee7b7',
+      focusBg: '#059669',
+      focusFg: '#ffffff',
+      focusValFg: '#ecfdf5',
+      rowBg: '#133129',
+      rowFg: '#ffffff',
+      valFg: '#a7f3d0',
+      muted: '#94b8ad'
+    },
+    'High Contrast': {
+      bg: '#000000',
+      border: '2px solid #ffffff',
+      accent: '#ffe84d',
+      focusBg: '#ffe84d',
+      focusFg: '#000000',
+      focusValFg: '#000000',
+      rowBg: '#141414',
+      rowFg: '#ffffff',
+      valFg: '#ffffff',
+      muted: '#ffffff'
+    }
+  };
+  function readGlobal(key, fallback, temporary) {
     try {
       var raw = (temporary ? sessionStorage : localStorage).getItem('purple.' + key);
       return raw === null ? fallback : JSON.parse(raw);
@@ -19,9 +82,39 @@
       return fallback;
     }
   }
-  function write(key, value, temporary) {
+  function writeGlobal(key, value, temporary) {
     try {
       (temporary ? sessionStorage : localStorage).setItem('purple.' + key, JSON.stringify(value));
+    } catch (e) {
+      if (panel) notice('Storage unavailable · changes are temporary');
+    }
+  }
+  var viewerState = readGlobal('viewer', null);
+  if (!viewerState || typeof viewerState !== 'object' || VIEWER_IDS.indexOf(viewerState.active) < 0) {
+    viewerState = { active: 'default', names: { default: 'Default', p2: 'Profile 2', p3: 'Profile 3' } };
+  }
+  viewerState.names = Object.assign(
+    { default: 'Default', p2: 'Profile 2', p3: 'Profile 3' },
+    viewerState.names || {}
+  );
+  function storageKey(key, temporary) {
+    if (temporary || key === 'checked' || key === 'viewer') return 'purple.' + key;
+    return viewerState.active === 'default' ? 'purple.' + key : 'purple.' + viewerState.active + '.' + key;
+  }
+  function read(key, fallback, temporary) {
+    try {
+      var raw = (temporary ? sessionStorage : localStorage).getItem(storageKey(key, temporary));
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function write(key, value, temporary) {
+    try {
+      (temporary ? sessionStorage : localStorage).setItem(
+        storageKey(key, temporary),
+        JSON.stringify(value)
+      );
     } catch (e) {
       if (panel) notice('Storage unavailable · changes are temporary');
     }
@@ -31,13 +124,18 @@
       quality: 'Auto',
       startup: 'Home',
       language: 'English',
+      theme: 'Purple',
       menuSide: 'Right',
       menuScale: 'Normal',
       latency: 'Normal',
       adBlock: true,
       adNotice: true,
+      adMuteFallback: false,
       trueAudioOnly: true,
+      audioScreen: 'Pure black',
+      sleepFade: true,
       nightAudio: 'Off',
+      audioEq: 'Off',
       audioBoost: 100,
       audioDelay: 0,
       dim: 100,
@@ -56,6 +154,8 @@
       uptime: false,
       hudCorner: 'Top left',
       liveAlerts: true,
+      blockedChannels: '',
+      blockedCategories: '',
       chat: true,
       chatOverlay: false,
       size: 'Native',
@@ -70,6 +170,9 @@
       chatRate: 'Off',
       chatTimestamps: false,
       chatShading: false,
+      contrastNames: false,
+      hideCommands: false,
+      hideBadges: false,
       highlights: '',
       autoPoints: true,
       autoDrops: true,
@@ -78,6 +181,7 @@
       recovery: true,
       smart: false,
       oled: false,
+      pixelShift: false,
       stats: false,
       updates: false,
       bots: false,
@@ -102,9 +206,14 @@
   var prefs = Object.assign(defaultPrefs(), read('options', {}));
   var historyList = read('recent', []),
     pins = read('pins', []),
-    profiles = read('profiles', {});
+    profiles = read('profiles', {}),
+    bookmarks = read('bookmarks', []),
+    mvPairs = read('mvPairs', []);
   function t(key) {
     return i18n.translate(prefs.language, key);
+  }
+  function activeTheme() {
+    return THEMES[prefs.theme] || THEMES.Purple;
   }
   function channel() {
     return addon.channelFromPath(location.pathname);
@@ -132,6 +241,7 @@
   player.shouldHandle = function (login) {
     return selected(login).adBlock !== false;
   };
+  player.muteFallback = !!prefs.adMuteFallback;
   addon.configure(prefs);
   if (
     location.pathname === '/' &&
@@ -153,6 +263,7 @@
     hud,
     style,
     black,
+    blackClock,
     dimLayer,
     tintLayer,
     timeout,
@@ -170,6 +281,8 @@
     idle = Date.now(),
     sessionStart = Date.now(),
     sleep = read('sleep', 0, true),
+    sleepOnEnd = read('sleepOnEnd', false, true),
+    sleepFadeOrigin = null,
     confirmReset = false;
   if (layout === 'Split') layout = 'Split 50/50';
   var lastTime,
@@ -180,13 +293,28 @@
     points = 0,
     drops = 0,
     lastMode = 'normal',
+    adAutoMuted = false,
+    preAdMute = false,
     wasLive = false,
     offlineAt = 0,
     offlineTimer = null,
     resumedVod = '',
     lastVodSave = 0,
     chatSec = 0,
-    chatShownInSec = 0;
+    chatShownInSec = 0,
+    lastShiftAt = 0,
+    shiftStep = 0,
+    lastClockDriftAt = 0;
+  var SHIFT_OFFSETS = [
+    [0, 0],
+    [3, 0],
+    [3, 3],
+    [0, 3],
+    [-3, 3],
+    [-3, 0],
+    [-3, -3],
+    [0, -3]
+  ];
   var liveCache = {},
     knownLive = Object.create(null),
     liveAt = 0,
@@ -248,6 +376,10 @@
     if (mode === '12h') return (h % 12 || 12) + ':' + m + (h >= 12 ? ' PM' : ' AM');
     return pad2(h) + ':' + m;
   }
+  function formatClockSec(now) {
+    var dt = new Date(now);
+    return pad2(dt.getHours()) + ':' + pad2(dt.getMinutes()) + ':' + pad2(dt.getSeconds());
+  }
   function formatDuration(ms) {
     var totalMin = Math.max(0, Math.floor(ms / 60000));
     var h = Math.floor(totalMin / 60),
@@ -263,7 +395,11 @@
   }
   function applyAudioFX(v) {
     if (!v || !audioNodes) return;
-    var active = prefs.nightAudio !== 'Off' || prefs.audioBoost !== 100 || prefs.audioDelay > 0;
+    var active =
+      prefs.nightAudio !== 'Off' ||
+      prefs.audioBoost !== 100 ||
+      prefs.audioDelay > 0 ||
+      prefs.audioEq !== 'Off';
     var chain = audioNodes.get(v);
     if (!chain && !active) return;
     try {
@@ -272,22 +408,63 @@
         if (!Ctx) return;
         var ctx = new Ctx();
         var source = ctx.createMediaElementSource(v);
+        var lowFilter = ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
+        var midFilter = ctx.createBiquadFilter ? ctx.createBiquadFilter() : null;
         var comp = ctx.createDynamicsCompressor();
         var delay = ctx.createDelay ? ctx.createDelay(1.0) : null;
         var gain = ctx.createGain();
-        source.connect(comp);
-        if (delay) {
-          comp.connect(delay);
-          delay.connect(gain);
-        } else {
-          comp.connect(gain);
+        var cursor = source;
+        if (lowFilter) {
+          cursor.connect(lowFilter);
+          cursor = lowFilter;
         }
+        if (midFilter) {
+          cursor.connect(midFilter);
+          cursor = midFilter;
+        }
+        cursor.connect(comp);
+        cursor = comp;
+        if (delay) {
+          cursor.connect(delay);
+          cursor = delay;
+        }
+        cursor.connect(gain);
         gain.connect(ctx.destination);
-        chain = { ctx: ctx, comp: comp, delay: delay, gain: gain };
+        chain = { ctx: ctx, lowFilter: lowFilter, midFilter: midFilter, comp: comp, delay: delay, gain: gain };
         audioNodes.set(v, chain);
       }
       if (chain.ctx.state === 'suspended' && active) chain.ctx.resume().catch(function () {});
       var tNow = chain.ctx.currentTime;
+      if (chain.lowFilter && chain.midFilter) {
+        if (prefs.audioEq === 'Voice clarity') {
+          chain.lowFilter.type = 'highpass';
+          chain.lowFilter.frequency.setValueAtTime(100, tNow);
+          chain.lowFilter.gain.setValueAtTime(0, tNow);
+          chain.midFilter.type = 'peaking';
+          chain.midFilter.frequency.setValueAtTime(2800, tNow);
+          chain.midFilter.Q.setValueAtTime(1.1, tNow);
+          chain.midFilter.gain.setValueAtTime(5, tNow);
+        } else if (prefs.audioEq === 'Bass cut') {
+          chain.lowFilter.type = 'highpass';
+          chain.lowFilter.frequency.setValueAtTime(140, tNow);
+          chain.lowFilter.gain.setValueAtTime(0, tNow);
+          chain.midFilter.type = 'lowshelf';
+          chain.midFilter.frequency.setValueAtTime(220, tNow);
+          chain.midFilter.gain.setValueAtTime(-6, tNow);
+        } else if (prefs.audioEq === 'Crisp') {
+          chain.lowFilter.type = 'lowshelf';
+          chain.lowFilter.frequency.setValueAtTime(120, tNow);
+          chain.lowFilter.gain.setValueAtTime(2, tNow);
+          chain.midFilter.type = 'highshelf';
+          chain.midFilter.frequency.setValueAtTime(4500, tNow);
+          chain.midFilter.gain.setValueAtTime(4.5, tNow);
+        } else {
+          chain.lowFilter.type = 'peaking';
+          chain.lowFilter.gain.setValueAtTime(0, tNow);
+          chain.midFilter.type = 'peaking';
+          chain.midFilter.gain.setValueAtTime(0, tNow);
+        }
+      }
       if (prefs.nightAudio === 'Strong') {
         chain.comp.threshold.setValueAtTime(-36, tNow);
         chain.comp.knee.setValueAtTime(12, tNow);
@@ -309,6 +486,83 @@
       chain.gain.gain.setValueAtTime(prefs.audioBoost / 100, tNow);
     } catch (e) {
       if (active) notice('Audio boost unavailable on this stream');
+    }
+  }
+  function switchViewer(id) {
+    if (VIEWER_IDS.indexOf(id) < 0 || id === viewerState.active) return;
+    viewerState.active = id;
+    writeGlobal('viewer', viewerState);
+    prefs = Object.assign(defaultPrefs(), read('options', {}));
+    historyList = read('recent', []);
+    pins = read('pins', []);
+    profiles = read('profiles', {});
+    bookmarks = read('bookmarks', []);
+    mvPairs = read('mvPairs', []);
+    player.muteFallback = !!prefs.adMuteFallback;
+    addon.configure(prefs);
+    if (video) {
+      if (profile(login)) video.volume = profile(login).volume / 100;
+      else if (initialVolume !== undefined) video.volume = initialVolume;
+      applyAudioFX(video);
+    }
+    paint();
+    refreshLive(true);
+    notice('Profile · ' + (viewerState.names[id] || id));
+    render();
+  }
+  function addBookmark() {
+    if (!login && !vodId() && !isClip()) return notice('Open a stream or VOD to bookmark');
+    var vid = vodId(),
+      timeSec = video && (vid || isClip()) && isFinite(video.currentTime) ? Math.floor(video.currentTime) : 0,
+      liveUp =
+        login && liveCache[login] && liveCache[login].live && liveCache[login].startedAt
+          ? formatDuration(Date.now() - liveCache[login].startedAt)
+          : '';
+    var label = vid
+      ? 'VOD ' + vid.slice(2) + ' · ' + formatTimecode(timeSec)
+      : isClip()
+        ? 'Clip · ' + formatTimecode(timeSec)
+        : login + ' · ' + (liveUp ? 'Up ' + liveUp : formatClock(Date.now(), '24h'));
+    bookmarks = [{ label: label, path: location.pathname, time: timeSec, savedAt: Date.now() }]
+      .concat(bookmarks)
+      .slice(0, 25);
+    write('bookmarks', bookmarks);
+    notice('Bookmarked · ' + label);
+  }
+  function openBookmark(bm) {
+    if (!bm || typeof bm.path !== 'string' || bm.path[0] !== '/') return;
+    var m = /\/videos\/(\d+)/i.exec(bm.path);
+    if (m && bm.time > 0) {
+      var positions = read('vodPos', {});
+      positions['v:' + m[1]] = bm.time;
+      write('vodPos', positions);
+    }
+    location.assign(bm.path);
+  }
+  function saveMultiviewPair() {
+    if (!login || !second || !second.title) return notice('Start a second stream first');
+    var pair = { main: login, second: second.title, layout: layout };
+    mvPairs = [pair]
+      .concat(
+        mvPairs.filter(function (p) {
+          return !(p.main === pair.main && p.second === pair.second);
+        })
+      )
+      .slice(0, 8);
+    write('mvPairs', mvPairs);
+    notice('Saved pair · ' + pair.main + ' + ' + pair.second);
+    render();
+  }
+  function launchMultiviewPair(pair) {
+    if (!pair || !valid(pair.main) || !valid(pair.second) || pair.main === pair.second) return;
+    var targetLayout = pair.layout === 'Split' ? 'Split 50/50' : pair.layout || 'Picture in picture';
+    layout = targetLayout;
+    write('mvLayout', layout, true);
+    if (login === pair.main && video) {
+      startSecond(pair.second);
+    } else {
+      write('swapSecond', { channel: pair.second, layout: targetLayout }, true);
+      go(pair.main);
     }
   }
   function refreshLive(force, alertOnNew) {
@@ -413,7 +667,23 @@
       notice('Auto-switch cancelled');
     }
   }
+  function triggerSleepNow() {
+    sleep = 0;
+    sleepOnEnd = false;
+    write('sleep', 0, true);
+    write('sleepOnEnd', false, true);
+    if (video && sleepFadeOrigin !== null) video.volume = sleepFadeOrigin;
+    sleepFadeOrigin = null;
+    stopSecond();
+    if (video) video.pause();
+    black.style.display = 'block';
+    updateBlackClock(Date.now(), true);
+  }
   function triggerOfflineSwitch() {
+    if (sleepOnEnd) {
+      triggerSleepNow();
+      return;
+    }
     if (offlineAt || prefs.offlineAction === 'Stay') return;
     offlineAt = Date.now();
     notice('Stream ended · switching in 8s (press any key to cancel)');
@@ -434,9 +704,27 @@
       });
     }, 8000);
   }
+  function updateBlackClock(now, forceMove) {
+    if (!blackClock) return;
+    if (black.style.display !== 'block' || prefs.audioScreen !== 'Drifting clock') {
+      blackClock.style.display = 'none';
+      return;
+    }
+    blackClock.style.display = 'block';
+    blackClock.textContent =
+      formatClock(now, prefs.clock === '12h' ? '12h' : '24h') + (login ? '  ·  ' + login : '');
+    if (forceMove || now - lastClockDriftAt >= 30000) {
+      lastClockDriftAt = now;
+      var leftPct = 10 + Math.floor(Math.random() * 62);
+      var topPct = 12 + Math.floor(Math.random() * 72);
+      blackClock.style.left = leftPct + 'vw';
+      blackClock.style.top = topPct + 'vh';
+    }
+  }
   function enterAudioOnly() {
     close();
     black.style.display = 'block';
+    updateBlackClock(Date.now(), true);
     if (prefs.trueAudioOnly && login && !audioMode) {
       audioMode = true;
       write('audioMode', true, true);
@@ -445,6 +733,7 @@
   }
   function exitAudioOnly() {
     black.style.display = 'none';
+    if (blackClock) blackClock.style.display = 'none';
     if (audioMode) {
       audioMode = false;
       write('audioMode', false, true);
@@ -458,7 +747,14 @@
     notice((delta > 0 ? '+' : '') + delta + 's');
   }
   function exportBackup() {
-    var payload = JSON.stringify({ v: 1, options: prefs, pins: pins, profiles: profiles });
+    var payload = JSON.stringify({
+      v: 1,
+      options: prefs,
+      pins: pins,
+      profiles: profiles,
+      bookmarks: bookmarks,
+      mvPairs: mvPairs
+    });
     return btoa(unescape(encodeURIComponent(payload)));
   }
   function importBackup(code) {
@@ -498,6 +794,22 @@
         });
         profiles = cleanProfiles;
       }
+      if (Array.isArray(data.bookmarks)) {
+        bookmarks = data.bookmarks
+          .filter(function (b) {
+            return b && typeof b.label === 'string' && typeof b.path === 'string' && b.path[0] === '/';
+          })
+          .slice(0, 25);
+        write('bookmarks', bookmarks);
+      }
+      if (Array.isArray(data.mvPairs)) {
+        mvPairs = data.mvPairs
+          .filter(function (p) {
+            return p && valid(p.main) && valid(p.second) && p.main !== p.second;
+          })
+          .slice(0, 8);
+        write('mvPairs', mvPairs);
+      }
       write('pins', pins);
       save();
       notice('Backup imported');
@@ -507,26 +819,34 @@
     }
   }
   function resetAll() {
-    ['options', 'recent', 'pins', 'profiles', 'checked', 'vodPos'].forEach(function (k) {
+    ['options', 'recent', 'pins', 'profiles', 'vodPos', 'bookmarks', 'mvPairs'].forEach(function (k) {
       try {
-        localStorage.removeItem('purple.' + k);
+        localStorage.removeItem(storageKey(k, false));
       } catch (e) {}
     });
-    ['reduced', 'started', 'sleep', 'retry', 'audioMode', 'swapSecond', 'mvLayout'].forEach(function (k) {
-      try {
-        sessionStorage.removeItem('purple.' + k);
-      } catch (e) {}
-    });
+    ['reduced', 'started', 'sleep', 'sleepOnEnd', 'retry', 'audioMode', 'swapSecond', 'mvLayout'].forEach(
+      function (k) {
+        try {
+          sessionStorage.removeItem('purple.' + k);
+        } catch (e) {}
+      }
+    );
     prefs = defaultPrefs();
     historyList = [];
     pins = [];
     profiles = {};
+    bookmarks = [];
+    mvPairs = [];
     reduced = {};
     audioMode = false;
     sleep = 0;
+    sleepOnEnd = false;
+    sleepFadeOrigin = null;
     confirmReset = false;
     if (black) black.style.display = 'none';
+    if (blackClock) blackClock.style.display = 'none';
     stopSecond();
+    player.muteFallback = false;
     if (video) {
       if (initialVolume !== undefined) video.volume = initialVolume;
       if (isVod()) video.playbackRate = 1;
@@ -541,6 +861,7 @@
   function save() {
     write('options', prefs);
     write('profiles', profiles);
+    player.muteFallback = !!prefs.adMuteFallback;
     addon.configure(prefs);
     if (video) {
       applyAudioFX(video);
@@ -623,13 +944,14 @@
     });
   }
   function render() {
+    var th = activeTheme();
     panel.textContent = '';
     rows = [];
     element(
       'div',
       panel,
-      'font-size:.76em;letter-spacing:4px;color:#c5a5ff;font-weight:700',
-      'NO ADS PURPLE    /    ' + VERSION
+      'font-size:.76em;letter-spacing:4px;color:' + th.accent + ';font-weight:700',
+      'NO ADS PURPLE  /  ' + VERSION + '  ·  ' + (viewerState.names[viewerState.active] || 'Default')
     );
     element('div', panel, 'font-size:1.5em;font-weight:bold;margin:10px 0 20px', t(page));
     if (page === 'Settings') {
@@ -655,10 +977,12 @@
       quality();
       option('Ad handling', 'adBlock', null, selected(login));
       option('Ad-break indicator', 'adNotice');
+      option('Mute if backup fails', 'adMuteFallback');
       option('Smart quality', 'smart');
       option('Auto recovery', 'recovery');
       option('Live delay', 'latency', ['Normal', 'Low', 'Stable']);
       option('Low-bandwidth audio', 'trueAudioOnly');
+      option('Audio-only screen', 'audioScreen', ['Pure black', 'Drifting clock']);
       option('VOD speed', 'vodSpeed', [0.75, 1, 1.25, 1.5, 2]);
       option('VOD skip (sec)', 'vodSkip', [10, 30, 60]);
       option('Remember VOD position', 'vodResume');
@@ -671,17 +995,55 @@
           seekVod(prefs.vodSkip);
         });
       }
+      row(t('Bookmark moment'), '★', addBookmark);
+      row(t('Bookmarks'), String(bookmarks.length), function () {
+        open('Bookmarks');
+      });
       option('When stream ends', 'offlineAction', ['Stay', 'Next live favorite', 'Following']);
       option('Statistics', 'stats');
       option('HUD clock', 'clock', ['Off', '24h', '12h']);
       option('Watch timer', 'watchTimer');
       option('Stream uptime', 'uptime');
       option('HUD corner', 'hudCorner', ['Top left', 'Top right', 'Bottom left', 'Bottom right']);
-      row(t('Sleep timer'), sleep ? Math.ceil((sleep - Date.now()) / 60000) + ' min' : t('Off'), function () {
-        open('Sleep timer');
+      row(
+        t('Sleep timer'),
+        sleep
+          ? Math.ceil((sleep - Date.now()) / 60000) + ' min'
+          : sleepOnEnd
+            ? 'On stream end'
+            : t('Off'),
+        function () {
+          open('Sleep timer');
+        }
+      );
+    } else if (page === 'Bookmarks') {
+      row(t('Bookmark moment'), '+', function () {
+        addBookmark();
+        render();
       });
+      bookmarks.forEach(function (bm, i) {
+        row(bm.label, 'OK Open · ‹ Del', function (dir) {
+          if (dir < 0) {
+            bookmarks = bookmarks.filter(function (_, idx) {
+              return idx !== i;
+            });
+            write('bookmarks', bookmarks);
+            render();
+          } else {
+            openBookmark(bm);
+          }
+        });
+      });
+      if (bookmarks.length) {
+        row('Clear bookmarks', '×', function () {
+          bookmarks = [];
+          write('bookmarks', []);
+          render();
+        });
+      }
     } else if (page === 'Video & Audio') {
       option('Night audio', 'nightAudio', ['Off', 'Normal', 'Strong']);
+      option('Audio EQ', 'audioEq', ['Off', 'Voice clarity', 'Bass cut', 'Crisp']);
       option('Volume boost %', 'audioBoost', [100, 125, 150, 175, 200]);
       option('Audio delay (ms)', 'audioDelay', [0, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500]);
       option('Screen dim %', 'dim', [100, 85, 70, 55, 40, 25]);
@@ -693,10 +1055,18 @@
     } else if (page === 'Sleep timer') {
       function timer(m) {
         if (!Number.isInteger(m) || m < 0 || m > 1440) return notice('Enter 0–1440 minutes');
+        if (video && sleepFadeOrigin !== null) video.volume = sleepFadeOrigin;
+        sleepFadeOrigin = null;
         sleep = m ? Date.now() + m * 60000 : 0;
         write('sleep', sleep, true);
         open('Playback');
       }
+      option('30s gentle fade-out', 'sleepFade');
+      row('Sleep when stream ends', sleepOnEnd ? t('On') : t('Off'), function () {
+        sleepOnEnd = !sleepOnEnd;
+        write('sleepOnEnd', sleepOnEnd, true);
+        render();
+      });
       [0, 15, 30, 60, 90].forEach(function (m) {
         row(m ? m + ' minutes' : 'Cancel timer', '', function () {
           timer(m);
@@ -706,6 +1076,25 @@
         edit('Minutes', '', function (v) {
           timer(Number(v));
         });
+      });
+    } else if (page === 'Viewer profile') {
+      VIEWER_IDS.forEach(function (id) {
+        row(viewerState.names[id] || id, viewerState.active === id ? '● Active' : 'Switch', function () {
+          switchViewer(id);
+        });
+      });
+      row('Rename active profile', viewerState.names[viewerState.active] || '', function () {
+        edit(
+          'Profile name',
+          viewerState.names[viewerState.active] || '',
+          function (v) {
+            if (!v) return;
+            viewerState.names[viewerState.active] = v.slice(0, 24);
+            writeGlobal('viewer', viewerState);
+            notice('Renamed profile');
+          },
+          24
+        );
       });
     } else if (page === 'Reorder pins') {
       pins.forEach(function (n, i) {
@@ -774,6 +1163,18 @@
         });
       }
       option('Favorite live alerts', 'liveAlerts');
+      row(t('Blocked channels'), prefs.blockedChannels || 'Edit', function () {
+        edit('Comma-separated logins to hide on Browse', prefs.blockedChannels, function (v) {
+          prefs.blockedChannels = v;
+          save();
+        });
+      });
+      row(t('Blocked categories'), prefs.blockedCategories || 'Edit', function () {
+        edit('Comma-separated games/categories to hide', prefs.blockedCategories, function (v) {
+          prefs.blockedCategories = v;
+          save();
+        });
+      });
       row(t('Previous channel'), '↩', previous);
       row(t('Refresh live status'), '↻', function () {
         refreshLive(true);
@@ -808,6 +1209,9 @@
       option('FrankerFaceZ', 'ffz');
       option('Animated emotes', 'animatedEmotes');
       option('Zero-width emotes', 'zeroWidthEmotes');
+      option('High-contrast usernames', 'contrastNames');
+      option('Hide !commands & links', 'hideCommands');
+      option('Hide chat badges', 'hideBadges');
       option('Chat pace limit', 'chatRate', ['Off', '1 / sec', '2 / sec', '3 / sec']);
       option('Chat timestamps', 'chatTimestamps');
       option('Alternating rows', 'chatShading');
@@ -847,6 +1251,7 @@
         'Quality',
         'Channels',
         'Go to channel',
+        'Bookmark',
         'Audio only',
         'Switch audio',
         'Swap streams',
@@ -862,20 +1267,25 @@
       option('CH+/CH- favorite surfing', 'channelKeys');
       option('Number keys 1–9 pins', 'numberKeys');
     } else if (page === 'Preferences') {
+      row(t('Viewer profile'), viewerState.names[viewerState.active] || 'Default', function () {
+        open('Viewer profile');
+      });
       option('UI language', 'language', i18n.languages);
+      option('Menu theme', 'theme', Object.keys(THEMES));
       option('Menu side', 'menuSide', ['Right', 'Left']);
       option('Menu scale', 'menuScale', ['Compact', 'Normal', 'Large']);
       option('Start on', 'startup', ['Home', 'Following', 'Last channel']);
       option('Dim idle overlays', 'oled');
+      option('OLED pixel shift', 'pixelShift');
       option('Update alerts', 'updates');
       row(t('Check for updates'), '↻', function () {
         checkUpdate(true);
       });
       row(t('Export backup code'), 'Copy', function () {
-        edit('Backup code (copy)', exportBackup(), function () {}, 8000);
+        edit('Backup code (copy)', exportBackup(), function () {}, 12000);
       });
       row(t('Import backup code'), 'Paste', function () {
-        edit('Paste backup code', '', importBackup, 8000);
+        edit('Paste backup code', '', importBackup, 12000);
       });
       row(
         confirmReset ? t('Confirm reset all settings') : t('Reset all settings'),
@@ -892,6 +1302,7 @@
     } else if (page === 'Diagnostics') {
       var activeAd = player.enabled && player.shouldHandle(login);
       row('Version', VERSION);
+      row('Viewer profile', viewerState.names[viewerState.active] || 'Default');
       row('Ad handling', activeAd ? 'Active (' + player.mode + ')' : 'Bypassed / Off');
       row('Ad breaks handled', player.adBreaks + ' · Restored ' + player.returnsToNormal);
       row(
@@ -901,6 +1312,14 @@
       row('Emotes loaded', String(addon.emotesLoaded || 0) + ' · Decorated ' + (addon.messagesDecorated || 0));
       row('Rewards claimed', 'Points ' + addon.pointBonusesClaimed + ' · Drops ' + addon.dropsClaimed);
       row('Last error', player.lastError || addon.lastError || 'None');
+      if (Array.isArray(player.events) && player.events.length) {
+        player.events
+          .slice(-5)
+          .reverse()
+          .forEach(function (ev) {
+            row('Event ' + formatClockSec(ev.time), ev.mode);
+          });
+      }
       row('Refresh diagnostics', '↻', render);
     } else if (page === 'Multiview') {
       row(t('Second channel'), second ? second.title : 'Enter login', function () {
@@ -922,9 +1341,25 @@
         render();
       });
       row(t('Swap Main ↔ Second'), '⇄', swapStreams);
+      if (login && second && second.title) {
+        row('Save current pair', '★', saveMultiviewPair);
+      }
       row(t('Stop second stream'), '×', function () {
         stopSecond();
         render();
+      });
+      mvPairs.forEach(function (p, i) {
+        row('★ ' + p.main + ' + ' + p.second, p.layout + ' · ‹ Del', function (dir) {
+          if (dir < 0) {
+            mvPairs = mvPairs.filter(function (_, idx) {
+              return idx !== i;
+            });
+            write('mvPairs', mvPairs);
+            render();
+          } else {
+            launchMultiviewPair(p);
+          }
+        });
       });
       sortedChannels(
         pins.concat(historyList).filter(function (n, i, list) {
@@ -939,24 +1374,28 @@
     var list = element('div', panel, 'max-height:66vh;overflow:auto');
     index = Math.max(0, Math.min(index, rows.length - 1));
     rows.forEach(function (r, i) {
+      var focused = i === index;
       var button = element(
         'button',
         list,
-        'display:flex;width:100%;justify-content:space-between;align-items:center;font:inherit;text-align:left;border:0;border-radius:12px;margin-bottom:5px;padding:14px 16px;color:white;background:' +
-          (i === index ? '#733adb' : '#241d33')
+        'display:flex;width:100%;justify-content:space-between;align-items:center;font:inherit;text-align:left;border:0;border-radius:12px;margin-bottom:5px;padding:14px 16px;color:' +
+          (focused ? th.focusFg : th.rowFg) +
+          ';background:' +
+          (focused ? th.focusBg : th.rowBg)
       );
       element('span', button, '', r.name);
       element(
         'span',
         button,
-        'max-width:52%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#e3d5ff',
+        'max-width:52%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:' +
+          (focused ? th.focusValFg : th.valFg),
         r.value
       );
       button.onclick = function () {
         index = i;
         r.run(1);
       };
-      if (i === index) {
+      if (focused) {
         button.focus();
         list.scrollTop = Math.max(0, button.offsetTop - list.offsetTop - list.clientHeight / 2);
       }
@@ -964,18 +1403,22 @@
     element(
       'div',
       panel,
-      'font-size:.8em;margin-top:18px;color:#c8bfd7',
+      'font-size:.8em;margin-top:18px;color:' + th.muted,
       t('↑ ↓  Browse     ‹ ›  Change     OK  Select     Back  Return')
     );
   }
   function paint() {
-    var chat = 'main > aside',
+    var th = activeTheme(),
+      chat = 'main > aside',
       rules = [];
+    var shift = prefs.pixelShift ? SHIFT_OFFSETS[shiftStep % SHIFT_OFFSETS.length] : [0, 0];
     if (panel) {
       var scaleMap = { Compact: ['480px', '21px'], Normal: ['580px', '25px'], Large: ['680px', '29px'] };
       var sc = scaleMap[prefs.menuScale] || scaleMap.Normal;
       panel.style.width = sc[0];
       panel.style.fontSize = sc[1];
+      panel.style.background = th.bg;
+      panel.style.border = th.border;
       if (prefs.menuSide === 'Left') {
         panel.style.left = '3vw';
         panel.style.right = 'auto';
@@ -984,7 +1427,13 @@
         panel.style.left = 'auto';
       }
     }
+    if (toast) {
+      toast.style.background = th.bg;
+      toast.style.border = th.border;
+    }
     if (hud) {
+      hud.style.background = th.bg;
+      hud.style.border = th.border;
       var hudPos = {
         'Top left': ['4vh', 'auto', 'auto', '3vw'],
         'Top right': ['4vh', '3vw', 'auto', 'auto'],
@@ -995,6 +1444,7 @@
       hud.style.right = hudPos[1];
       hud.style.bottom = hudPos[2];
       hud.style.left = hudPos[3];
+      hud.style.transform = prefs.pixelShift ? 'translate(' + shift[0] + 'px,' + shift[1] + 'px)' : '';
     }
     if (!selected(login).chat) rules.push(chat + '{display:none!important}');
     if (prefs.size !== 'Native')
@@ -1011,10 +1461,12 @@
         prefs.side === 'Left'
           ? 'left:2vw!important;right:auto!important;'
           : 'right:2vw!important;left:auto!important;';
+      var shiftCss = prefs.pixelShift ? 'transform:translate(' + shift[0] + 'px,' + shift[1] + 'px)!important;' : '';
       rules.push(
         chat +
           '{position:fixed!important;top:3vh!important;bottom:3vh!important;' +
           pos +
+          shiftCss +
           'width:' +
           ow +
           'vw!important;max-width:' +
@@ -1034,11 +1486,16 @@
       chat +
         '{opacity:' +
         prefs.opacity / 100 +
-        '!important} [data-purple-hidden],[data-purple-throttled]{display:none!important}'
+        '!important} [data-purple-hidden],[data-purple-throttled],[data-purple-badge-hidden],[data-purple-browse-hidden]{display:none!important}'
     );
     rules.push(
       '[data-purple-highlight]{background:rgba(145,96,234,.28)!important;border-left:4px solid #a970ff!important;padding-left:8px!important;border-radius:6px!important}'
     );
+    if (prefs.hideBadges) {
+      rules.push(
+        chat + ' [data-a-target="chat-badge"],' + chat + ' .chat-badge,' + chat + ' img[data-badge]{display:none!important}'
+      );
+    }
     if (prefs.chatShading) {
       rules.push(
         chat +
@@ -1121,6 +1578,76 @@
     }
     style.textContent = rules.join('\n');
   }
+  function boostContrast(el) {
+    if (!el) return;
+    if (!prefs.contrastNames) {
+      if (el.hasAttribute('data-purple-contrast')) {
+        el.style.color = el.getAttribute('data-purple-orig-color') || '';
+        el.removeAttribute('data-purple-contrast');
+        el.removeAttribute('data-purple-orig-color');
+      }
+      return;
+    }
+    if (el.hasAttribute('data-purple-contrast')) return;
+    var rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(w.getComputedStyle(el).color || '');
+    if (!rgb) return;
+    var r = +rgb[1],
+      g = +rgb[2],
+      b = +rgb[3];
+    var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if (lum < 110) {
+      el.setAttribute('data-purple-orig-color', el.style.color || '');
+      el.setAttribute('data-purple-contrast', '1');
+      el.style.color =
+        'rgb(' +
+        Math.round(r + (255 - r) * 0.55) +
+        ',' +
+        Math.round(g + (255 - g) * 0.55) +
+        ',' +
+        Math.round(b + (255 - b) * 0.55) +
+        ')';
+    }
+  }
+  function filterBrowse() {
+    var blockedCh = prefs.blockedChannels
+      .toLowerCase()
+      .split(',')
+      .map(function (s) {
+        return s.trim();
+      })
+      .filter(Boolean);
+    var blockedCat = prefs.blockedCategories
+      .toLowerCase()
+      .split(',')
+      .map(function (s) {
+        return s.trim();
+      })
+      .filter(Boolean);
+    var active = !login && (blockedCh.length > 0 || blockedCat.length > 0);
+    if (!active) {
+      Array.prototype.forEach.call(d.querySelectorAll('[data-purple-browse-hidden]'), function (el) {
+        el.removeAttribute('data-purple-browse-hidden');
+      });
+      return;
+    }
+    var cards = d.querySelectorAll('article, [data-a-target*="card" i], main a[href^="/"]');
+    Array.prototype.forEach.call(cards, function (el) {
+      if (el.closest('#purple-panel')) return;
+      var card = el.closest('article,[data-a-target*="card" i]') || el;
+      var link = card.matches('a[href^="/"]') ? card : card.querySelector('a[href^="/"]');
+      var slug = link ? addon.channelFromPath(link.getAttribute('href') || '') : null;
+      var text = (card.textContent || '').toLowerCase();
+      var hide =
+        (slug && blockedCh.indexOf(slug) >= 0) ||
+        blockedCat.some(function (cat) {
+          return text.indexOf(cat) >= 0;
+        });
+      if (hide && !card.hasAttribute('data-purple-browse-hidden'))
+        card.setAttribute('data-purple-browse-hidden', '1');
+      if (!hide && card.hasAttribute('data-purple-browse-hidden'))
+        card.removeAttribute('data-purple-browse-hidden');
+    });
+  }
   function filterChat() {
     var seen = Object.create(null),
       words = prefs.words
@@ -1163,8 +1690,23 @@
     Array.prototype.forEach.call(lines, function (line) {
       var user = line.querySelector('.r-19fr07j,[data-a-target="chat-message-username"]');
       var name = user ? user.textContent.replace(/[:\s]/g, '').toLowerCase() : '';
+      boostContrast(user);
+      if (user) {
+        Array.prototype.forEach.call(line.querySelectorAll('img'), function (img) {
+          if (img.closest('[data-twitch-addon]')) return;
+          var beforeUser = !!(img.compareDocumentPosition(user) & 4);
+          var badgeAlt = /subscriber|prime|bits|cheer|partner|founder|gifter|turbo|verified|moderator|vip|broadcaster/i.test(
+            img.alt || ''
+          );
+          if (prefs.hideBadges && (beforeUser || badgeAlt)) {
+            if (!img.hasAttribute('data-purple-badge-hidden')) img.setAttribute('data-purple-badge-hidden', '1');
+          } else if (img.hasAttribute('data-purple-badge-hidden')) {
+            img.removeAttribute('data-purple-badge-hidden');
+          }
+        });
+      }
       var text = '',
-        images = line.querySelectorAll('img').length;
+        images = line.querySelectorAll('img:not([data-purple-badge-hidden])').length;
       var walker = d.createTreeWalker(line, 4);
       while (walker.nextNode()) {
         var parent = walker.currentNode.parentElement;
@@ -1205,6 +1747,7 @@
         (prefs.bots && /^(nightbot|streamelements|streamlabs|moobot|fossabot|wizebot)$/.test(name)) ||
         (blockedUsers.length && name && blockedUsers.indexOf(name) >= 0) ||
         (prefs.modsOnly && !isPrivileged) ||
+        (prefs.hideCommands && (/^!\S+/.test(text) || /(?:https?:\/\/|www\.)\S+/i.test(text))) ||
         (prefs.hideNotices && !name && /\b(subscribed|gifted|cheered|raiding|hype train)\b/i.test(text)) ||
         (prefs.spam && images >= 6) ||
         (prefs.repeat && text && seen[text]) ||
@@ -1312,8 +1855,8 @@
       .catch(fail);
   }
   function checkUpdate(manual) {
-    if (!manual && Date.now() - read('checked', 0) < 86400000) return;
-    write('checked', Date.now());
+    if (!manual && Date.now() - readGlobal('checked', 0) < 86400000) return;
+    writeGlobal('checked', Date.now());
     w.fetch('https://api.github.com/repos/rsm23/violet-no-ads-webos/releases/latest', { credentials: 'omit' })
       .then(function (r) {
         if (!r.ok) throw Error();
@@ -1322,7 +1865,7 @@
       .then(function (data) {
         var parts = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(data.tag_name);
         if (!parts) throw Error();
-        if (+parts[1] > 0 || +parts[2] > 6 || (+parts[2] === 6 && +parts[3] > 0))
+        if (+parts[1] > 0 || +parts[2] > 7 || (+parts[2] === 7 && +parts[3] > 0))
           notice(data.tag_name + ' available in Homebrew Channel');
         else if (manual) notice('No newer release found');
       })
@@ -1337,6 +1880,7 @@
       save();
       notice(target.chat ? 'Chat enabled' : 'Chat hidden');
     } else if (name === 'Previous') previous();
+    else if (name === 'Bookmark') addBookmark();
     else if (name === 'Go to channel') {
       open('Channels');
       edit('Twitch login', '', function (v) {
@@ -1391,6 +1935,8 @@
       if (back) {
         if (page === 'Settings') close();
         else if (page === 'Reorder pins') open('Channels');
+        else if (page === 'Bookmarks') open('Playback');
+        else if (page === 'Viewer profile') open('Preferences');
         else open('Settings');
       } else if (key === 38 || key === 40) {
         index = (index + (key === 40 ? 1 : -1) + rows.length) % rows.length;
@@ -1497,7 +2043,7 @@
       stable = playing ? stable + 1 : 0;
     }
     lastTime = video.currentTime;
-    if (wasLive && login && prefs.offlineAction !== 'Stay' && !offlineAt) {
+    if (wasLive && login && (sleepOnEnd || prefs.offlineAction !== 'Stay') && !offlineAt) {
       if (video.ended) {
         triggerOfflineSwitch();
       } else if (stall === 14) {
@@ -1588,6 +2134,7 @@
       stall = stable = frameTime = 0;
       lastTime = null;
       wasLive = false;
+      adAutoMuted = false;
       if (video) {
         initialVolume = video.volume;
         video.setAttribute('data-purple-main', '');
@@ -1658,12 +2205,26 @@
     if (prefs.uptime && login && !isVod() && (!liveCache[login] || now - liveAt > 120000)) {
       refreshLive(false);
     }
-    if (sleep && now >= sleep) {
-      sleep = 0;
-      write('sleep', 0, true);
-      stopSecond();
-      if (video) video.pause();
-      black.style.display = 'block';
+    if (sleep) {
+      var remaining = sleep - now;
+      if (remaining <= 0) {
+        triggerSleepNow();
+      } else if (prefs.sleepFade && remaining <= 30000 && video) {
+        if (sleepFadeOrigin === null) sleepFadeOrigin = video.volume;
+        var ratio = Math.max(0, remaining / 30000);
+        video.volume = sleepFadeOrigin * ratio;
+        if (second) second.volume = (prefs.secondVolume / 100) * ratio;
+      }
+    }
+    if (player.adMuted && video && !adAutoMuted) {
+      preAdMute = video.muted;
+      video.muted = true;
+      adAutoMuted = true;
+      if (prefs.adNotice) notice('Backup unavailable · muted during ad break');
+    } else if (!player.adMuted && adAutoMuted) {
+      if (video) video.muted = preAdMute;
+      adAutoMuted = false;
+      if (prefs.adNotice) notice('Ad break ended · audio restored');
     }
     if (player.mode !== lastMode) {
       if (prefs.adNotice) {
@@ -1672,6 +2233,12 @@
       }
       lastMode = player.mode;
     }
+    if (prefs.pixelShift && now - lastShiftAt >= 120000) {
+      lastShiftAt = now;
+      shiftStep = (shiftStep + 1) % SHIFT_OFFSETS.length;
+      paint();
+    }
+    updateBlackClock(now, false);
     var dim = prefs.oled && now - idle > 60000;
     d.documentElement.classList.toggle('purple-idle', dim);
     hud.style.opacity = dim ? '.2' : '1';
@@ -1683,6 +2250,7 @@
         : '';
     hud.textContent = [
       prefs.adNotice && player.mode === 'alternate' ? 'Ad break · alternate stream' : '',
+      prefs.adNotice && player.adMuted ? 'Ad break · muted' : '',
       prefs.clock !== 'Off' ? formatClock(now, prefs.clock) : '',
       prefs.watchTimer ? 'Watch ' + formatDuration(now - sessionStart) : '',
       upStr,
@@ -1705,11 +2273,18 @@
       prefs.repeat ||
       prefs.modsOnly ||
       prefs.hideNotices ||
+      prefs.hideCommands ||
+      prefs.hideBadges ||
+      prefs.contrastNames ||
       prefs.chatTimestamps ||
       prefs.chatRate !== 'Off' ||
-      d.querySelector('[data-purple-hidden],[data-purple-throttled],[data-purple-highlight],[data-purple-ts]')
+      d.querySelector(
+        '[data-purple-hidden],[data-purple-throttled],[data-purple-highlight],[data-purple-ts],[data-purple-contrast],[data-purple-badge-hidden]'
+      )
     )
       filterChat();
+    if (prefs.blockedChannels || prefs.blockedCategories || d.querySelector('[data-purple-browse-hidden]'))
+      filterBrowse();
   }
   function mount() {
     style = element('style', d.head);
@@ -1741,8 +2316,18 @@
       d.body,
       'display:none;position:fixed;inset:0;top:0;left:0;width:100vw;height:100vh;z-index:2147483647;background:black'
     );
+    black.id = 'purple-black';
+    blackClock = element(
+      'div',
+      black,
+      'display:none;position:fixed;left:20vw;top:40vh;color:rgba(255,255,255,.28);font:44px/1.2 sans-serif;letter-spacing:2px;pointer-events:none;transition:left 2s ease,top 2s ease'
+    );
+    blackClock.id = 'purple-black-clock';
     black.onclick = exitAudioOnly;
-    if (audioMode) black.style.display = 'block';
+    if (audioMode) {
+      black.style.display = 'block';
+      updateBlackClock(Date.now(), true);
+    }
     paint();
     tick();
     setInterval(tick, 1000);
