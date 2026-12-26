@@ -143,3 +143,16 @@ test('liveStatus queries Twitch anonymously, validates logins and includes strea
  assert.deepEqual(status,{alice:{live:true,viewers:2450,game:'Chess',title:'Finals Match',startedAt:Date.parse(created),nextAt:0,nextTitle:'',nextGame:''},bob:{live:false,viewers:0,game:'',title:'',startedAt:0,nextAt:Date.parse(nextStart),nextTitle:'Boss Run',nextGame:'Elden Ring'}});
  assert.equal(calls.length,1);
 });
+test('archive lookup accepts only channel logins and sends no viewer credentials',async()=>{
+ const {service,calls}=fixture();
+ assert.deepEqual(await service.recordings('not/a/login'),[]);
+ assert.equal(calls.length,0);
+ const {service:archive}=fixture({fetch:async(url,init)=>{
+   assert.equal(url,'https://gql.twitch.tv/gql');
+   assert.equal(init.credentials,'omit');
+   assert.equal(init.headers.Authorization,undefined);
+   assert.deepEqual(JSON.parse(init.body).variables,{login:'example'});
+   return Response.json({data:{user:{videos:{edges:[{node:{id:'321'}}]}}}});
+ }});
+ assert.equal((await archive.recordings('example'))[0].node.id,'321');
+});

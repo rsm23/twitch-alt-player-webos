@@ -35,7 +35,7 @@
     var media = Object.create(null);
     var sessions = [];
     var state = {
-      version: '1.1.2', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
+      version: '1.2.0', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
       adBreaks: 0, returnsToNormal: 0, normalHeight: 0, alternateHeight: 0, lastError: '', events: [],
       shouldHandle: null, muteFallback: false, adMuted: false,
       disable: function () { state.enabled = false; cached = null; },
@@ -200,6 +200,9 @@
     // Twitch can abandon its media requests completely after a failed handoff.
     // Keep the signed address private and probe only while the same channel is active.
     var interrupted = null;
+    state.failedHandoff = function (channel) {
+      return !!(interrupted && !interrupted.watchOnly && interrupted.channel === channel);
+    };
     state.checkRecovery = function (channel, resume, stalled) {
       var job = interrupted;
       if (!job) return;

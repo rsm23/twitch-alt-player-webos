@@ -6,15 +6,60 @@ No Ads Purple is an unofficial Twitch player for LG TVs. It keeps Twitch’s TV 
 
 Ad handling depends on Twitch making an alternate stream available. In-stream sponsorships remain part of the broadcast.
 
-## Playback recovery in 1.1.2
+## Smart viewing in 1.2.0
+
+Press **Blue** or hold **OK**, then open **Smart viewing**. If playback just froze, open **What did I miss?** and select **Missed footage**. For floating chat, open **Picture tools → Smart chat placement**. For simultaneous channel previews without a second video player, open **Ghost multiview → Ghost previews**.
+
+### Replay and recovery
+
+| Control | Default | Behavior |
+| --- | --- | --- |
+| Missed footage recovery | On | Marks a sustained stall, failed handoff or muted fallback. After playback resumes, select the moment in **What did I miss?** to try the live buffer. For breaks or expired footage the app looks for a recording. |
+| Catch up after replay | On | Replays a recovered gap at 1.15× until close to the live edge. For a recording, it plays the estimated missing interval and returns to the channel. Switch off to stay at normal playback settings. |
+| Stream repair | On | Checks playback time, buffered seconds and available frame counters. After five stalled checks it tries a small seek for a stuck decoder or a seek near live for an empty buffer. **Playback → Auto recovery** controls reloads when a stall persists. |
+| Learn playback quality | Off | Two faults on a channel can cap the next load at 720p or 480p. Buffering can also change Normal delay to Stable. Explicit lower qualities and audio-only playback take priority. Three healthy five-minute intervals relax the cap by one step. Muted ad fallbacks are tracked separately. |
+| Streamer volume memory | Off | Uses Web Audio to estimate typical loudness from up to 80 recent non-silent samples, ease the player gain toward 45–125%, and remember it by channel. The TV volume setting stays unchanged. Existing Volume boost still applies. |
+| Playback profile / Clear learned profiles | Local | Inspect the last detected fault and quality cap. Clear removes all learned quality and gain values for this household viewer. |
+| Chat time machine | On | During **Instant replay** or a live-buffer jump, replace live chat with up to five reactions from the preceding 12 seconds of video. This uses up to 600 messages seen on this TV in the last ten minutes. Select Instant replay again to return live. |
+| Replay director | Off | **Offer** gives you ten seconds to press Yellow after a chat spike. **Auto** starts the slow replay directly. **Play slow replay** triggers it manually while either mode is on. The silent inset plays at half speed while the main feed and sound continue. |
+
+Replay director holds up to eight seconds of 320×180 frames in memory at about four samples per second. It needs at least two seconds of accessible video and uses no second decoder. The Yellow prompt temporarily takes precedence over that color's normal assignment.
+
+### What did I miss? and Personal highlights
+
+- **What did I miss?** shows up to five trending words, recent hype peaks, bookmarks, interruptions and up to six highlighted or moderator/broadcaster messages from the current channel. Select a timestamped event for replay. Chat-based features depend on messages Twitch has loaded. Chat history stays in memory and clears on channel or viewer changes.
+- **Personal highlights → Save highlights** starts off. Enable it to save up to 40 moment markers from the last 24 hours, including manual bookmarks made while live, hype spikes, emote bursts, sharp picture changes and audio peaks. Detection is approximate. Markers contain channel, time and event type. They do not contain recorded video or chat text.
+- Select an individual marker or choose **Play highlights** to watch 20-second excerpts from available recordings, newest first. **Stop highlights** cancels the queue and **Clear highlights** deletes saved markers. A completed queue returns to the starting live channel when possible.
+- Recording lookup checks up to 12 recent Twitch archives for the channel. Timing depends on the TV clock, stream delay and archive start time. A private, unpublished, deleted or incomplete VOD can leave a gap unavailable. No Ads Purple cannot reconstruct footage Twitch never delivered.
+
+### Picture tools
+
+| Control | Options and limits |
+| --- | --- |
+| Smart chat placement | Off by default. Enabling this also turns on Show chat and Floating overlay and turns off Cinema chat ticker. It tries to open Twitch chat, samples motion and detail in the four corners, avoids detected captions and learns a preference by game. It can still cover important content. |
+| Preferred chat corner | Auto, Top left, Top right, Bottom left or Bottom right. Use a fixed corner for games where a minimap, webcam or score needs to stay visible. Requires a known category and Smart chat placement. |
+| Static area dimming | 0% (off), 15%, 25% or 40%. A 24×14 grid checks for bright areas that barely change for about 30 seconds. The soft mask releases as activity returns. Suspended in Fill, full-picture zoom and dual-stream layouts. This cannot guarantee protection against OLED burn-in. |
+| Game-aware settings | Off by default. With a known category, choose **Game scene** → Default, Esports, Chill, Podcast or Cinema. On category changes the scene temporarily adjusts picture contrast, saturation, fit, chat visibility, overlay, EQ and live delay. Default restores the underlying settings. |
+| HUD magnifier / Crop zoom | Choose Off, Center or one of four corners at 2×, 3× or 4×. The separate inset leaves the full picture visible. Settings follow the channel and game. The existing Couch magnifier still zooms the entire picture. |
+
+Frame-dependent effects require the TV to allow canvas access to the stream. If access fails, the player drops those effects and keeps playback running. **Preferences → Safe mode** suspends smart overlays and automation. For a lower workload, leave replay capture, dimming, highlights and magnification off.
+
+### More channels and shortcuts
+
+- **Ghost multiview → Ghost previews** is off by default. It shows up to three other live pins or recent channels as thumbnails refreshed every 30 seconds. Choose a channel in the submenu to tune in. These previews have no audio and may lag live video.
+- **Tournament director → Channels** accepts up to ten comma-separated logins. Leave it empty to use pins. Tune to a participant first. The director ranks live participants using viewer counts, audience changes and recent chat activity where observed locally. It does not open a chat connection for every other channel. Live metadata is requested about every 45 seconds. Director mode takes precedence over Channel patrol.
+- **Director mode** starts **Off**. **Suggest** names a recommended channel. **Auto** can switch at most once every three minutes. **PiP** tries a 20-second secondary feed on supported TVs. **Spoiler-free** announces that another perspective is available without naming it in the alert. Open Tournament director to select the suggested channel.
+- **Remote** can assign Smart viewing, What did I miss?, Personal highlights, Play slow replay, Ghost multiview or Tournament director to a color button. Back returns to the previous menu. The main controls are available in English, French, Spanish, German and Portuguese. Some status messages and labels remain in English.
+
+## Playback recovery since 1.1.2
 
 An expired or unavailable backup playlist gets one fresh token and playlist attempt, limited to once every 15 seconds per session. With **Auto recovery** on, if the handoff fails and Twitch stops requesting video, the app checks the original stream every four seconds and reopens the channel when clean content returns. Three consecutive failed checks also trigger a reconnect. The existing one-minute reload limit still applies. **Mute if backup fails** remains optional.
 
-## Features and options (1.1.2)
+## Features and options (1.2.0)
 
-**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [1.1.2 IPK](artifacts/org.twitch.altplayer.tv_1.1.2_all.ipk) and the installation instructions below.
+**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [1.2.0 IPK](artifacts/org.twitch.altplayer.tv_1.2.0_all.ipk) and the installation instructions below.
 
-### Living-room Smart TV features (exclusive to No Ads Purple)
+### Living-room Smart TV features
 
 - **Discord Watch-Party Sync Lock** — Dial an exact target live delay (`2s`–`30s`) so your TV holds itself locked to a friend's PC or phone latency, paired with an optional **UTC sync clock (`HH:MM:SS`)** and live edge indicator so everyone stays synchronized to the exact second without spoilers.
 - **Chatter Spotlight (VIP Callout Card)** — Add up to 10 usernames (friends, pro players or VIPs) and/or toggle **Spotlight broadcaster**. Even when Twitch chat is **completely hidden** for full-screen cinema viewing, whenever a spotlighted chatter types, their message briefly pops up in a clean corner callout card for 8 seconds.
@@ -136,7 +181,7 @@ In **Remote**, assign any color button to **Settings**, **Chat**, **Previous**, 
 
 ### Chat and rewards
 
-- **Show chat** controls visibility of Twitch's existing panel. Open chat in Twitch first if it hasn't been loaded.
+- **Show chat** controls visibility of Twitch's existing panel. Floating overlay tries to open Twitch chat automatically when it recognizes the native Show chat button. Open chat in Twitch manually if it remains closed.
 - **Floating overlay** floats chat on top of full-width 16:9 video with a translucent dark backdrop instead of shrinking the stream. Pair with **Quiet chat auto-hide** to fade the overlay out automatically after 20 seconds of silence and wake it when new messages arrive.
 - Customize **Bold chat text**, **Chat line spacing** (`Normal`, `Compact`, `Relaxed`), **Text size** (`Native`, `22`, `28`, `34`, `40` px), **Opacity %** (`30%`–`100%`), **Width** (`Native` or `20%`–`40%`) and **Position** (`Native`, `Left`, `Right`).
 - Enable **BetterTTV**, **7TV** and **FrankerFaceZ** independently for global and channel emotes. BetterTTV starts enabled. For duplicate codes, FrankerFaceZ takes priority over 7TV, then BetterTTV.
@@ -163,7 +208,7 @@ Open **Diagnostics** from the main settings menu to inspect live runtime state f
 
 ### Data and compatibility
 
-Settings, pins, recent channels, blocked terms/users and profiles live in Twitch TV's local browser storage on this TV and can be shared by viewers using the same app. Clearing site data can erase them. Enabled emote providers receive anonymous API and image requests, including channel identifiers for channel sets. Live status lookups use anonymous Twitch GraphQL requests without cookies or OAuth tokens. Update checks contact GitHub. Twitch credentials stay out of those requests. Web Audio processing (`Night audio` / `Volume boost`) depends on the TV browser permitting `createMediaElementSource` for the stream. Twitch can change its routes, chat markup, media behavior or service responses independently of this app.
+Settings, pins, recent channels, blocked terms/users, game rules, corner activity estimates, learned playback profiles, highlight markers and viewer profiles live in Twitch TV's local browser storage on this TV and can be shared by viewers using the same app. Clearing site data can erase them. Enabled emote providers receive anonymous API and image requests, including channel identifiers for channel sets. Live status and recording lookups use anonymous Twitch GraphQL requests without cookies or OAuth tokens. Update checks contact GitHub. Twitch credentials stay out of those requests. Web Audio processing (`Night audio` / `Volume boost`) depends on the TV browser permitting `createMediaElementSource` for the stream. Twitch can change its routes, chat markup, media behavior or service responses independently of this app.
 
 ## Install with webOS Homebrew Channel
 
@@ -219,7 +264,7 @@ Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid
 If you have the webOS CLI and a configured device, run these commands from a checkout of this repository. Replace `YOUR_DEVICE` with the device name. The second command launches the app.
 
 ```powershell
-ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_1.1.2_all.ipk
+ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_1.2.0_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
@@ -284,7 +329,7 @@ The publisher uploads only the exact current IPK, `apps.json`, its manifest, the
 - The alternate token and quality list are prepared when a stream opens. Alternate and normal live playlists are then fetched in parallel, so entering an ad does not start a chain of token, master and media requests. Standby sessions refresh in the background while the previous usable session stays available. The main player decodes the chosen rendition.
 - The playback adapter passes existing Twitch GraphQL request bodies and responses, VODs, clips and segment downloads through unchanged, and preserves Twitch's player DOM, styles and remote event handlers.
 - `app/addons/chat-rewards.js` implements optional chat decoration and reward claims. It captures its own native fetch transport before the playback adapter installs its hooks; add-on API calls cannot invalidate the player's authorization or standby-token cache. It does not replace fetch, XHR, Worker or keyboard APIs. Chat decoration is restricted to the chat sidebar, retains React-owned text nodes and does not use HTML string injection.
-- The build assembles the HLS core, chat and rewards module, playback adapter, `app/addons/i18n.js`, `app/addons/smart-tv.js` and `app/addons/controls.js` into one webOS user script. The smart-TV module handles Hype Radar velocity math, local Topic Pulse analysis, Spoiler Shield detection, Scene Mode presets and ambient color sampling; the controls module handles remote shortcuts, the Live TV Guide zapper strip, preferences, playback monitoring and the secondary player.
+- The build assembles the HLS core, chat and rewards module, playback adapter, `app/addons/i18n.js`, `app/addons/smart-tv.js`, `app/addons/viewing.js`, `app/addons/session.js` and `app/addons/controls.js` into one webOS user script. The smart-TV module handles Hype Radar velocity math, local Topic Pulse analysis, Spoiler Shield detection, Scene Mode presets and ambient color sampling; the controls module handles remote shortcuts, the Live TV Guide zapper strip, preferences, playback monitoring and the secondary player.
 - Existing Twitch authorization, when present on its GraphQL requests, is reused only in memory for Twitch's own token endpoint. The adapter does not log or persist credentials. Its diagnostics expose counters and error messages without signed playback URLs.
 - H.264 is requested for the temporary alternate stream. Auto retains Twitch's original codec and quality choices.
 - With muted fallback off, a refused alternate token during an ad fails through the existing player's network-error path. It does not return an ad playlist as a fallback.
@@ -301,7 +346,9 @@ window.__twitchTVAddons.configure({ bttv: true, autoPoints: true, autoDrops: tru
 
 ## Verification and limits
 
-The 1.1.0 browser fixtures exercise the assembled script with simulated remote input, Discord Watch-Party Sync Lock & UTC clock, Chatter Spotlight VIP callout cards, VOD/Clip A-B Loop + 0.25×/0.5× slow-motion + frame-by-frame stepping, OLED corner anti-burn-in logo masks, Center-Voice Isolation & Mono Downmix, Twitch Radio Mode, Hype Emote Rain, Instant QR Handoff, Cinema Chat Ticker, Couch Magnifier, Channel Patrol, Jumpscare & Flash Guard, Live Crowd Sentiment Bar, Next Scheduled Stream Preview, Live Hype Energy Sparkline in Diagnostics, the Live Thumbnail TV Guide, One-Button Scene Modes, Live Topic Pulse, Live Instant Replay, Esports Spoiler Shield, Couch Hype Radar, Quick toggles, Remote guide, TV channel info banner, scheduled Auto Night mode, Safe mode, single-section reset, local watch stats, household viewer profiles, menu themes, ad-block controls, chat upgrades, Home/Browse declutter, VOD/Clips tools, backup/import, reset and mocked multiview. Unit tests cover the smart-TV engines (watch-party sync seek math, UTC clock formatting, A-B loop state machine, spotlight parsing/matching, OLED corner mask CSS generation, ISO byte-mode QR encoder, Crowd Sentiment Bar, luminance flash detector, Hype Energy Sparkline, Hype Radar, Topic Pulse, Spoiler Shield, Scene Modes, ambient color sampling and thumbnail URL validation), quality selection, per-channel ad-block bypass, optional ad-break mute fallback, anonymous live status with schedules, animated/zero-width emotes, localization fallbacks and reward claims. Physical LG remote behavior, Web Audio CORS/Analyser/Mid-Side/EQ/delay handling on TV firmware, canvas cross-origin ambient/flash sampling, real simultaneous decoding, live latency and recovery, account-specific rewards and third-party service availability still need verification on a TV. The hardware results below refer to earlier versions.
+The 1.2.0 browser tests cover simulated chat, missed footage, playback repair, game changes, ghost previews, a recording queue, blocked frame access and a live local video test pattern with an independent magnifier and replay inset. These checks do not establish live Twitch archive availability, hardware decoder behavior or resource usage on the LG CX or B4.
+
+The existing browser fixtures exercise the assembled script with simulated remote input, Discord Watch-Party Sync Lock & UTC clock, Chatter Spotlight VIP callout cards, VOD/Clip A-B Loop + 0.25×/0.5× slow-motion + frame-by-frame stepping, OLED corner anti-burn-in logo masks, Center-Voice Isolation & Mono Downmix, Twitch Radio Mode, Hype Emote Rain, Instant QR Handoff, Cinema Chat Ticker, Couch Magnifier, Channel Patrol, Jumpscare & Flash Guard, Live Crowd Sentiment Bar, Next Scheduled Stream Preview, Live Hype Energy Sparkline in Diagnostics, the Live Thumbnail TV Guide, One-Button Scene Modes, Live Topic Pulse, Live Instant Replay, Esports Spoiler Shield, Couch Hype Radar, Quick toggles, Remote guide, TV channel info banner, scheduled Auto Night mode, Safe mode, single-section reset, local watch stats, household viewer profiles, menu themes, ad-block controls, chat upgrades, Home/Browse declutter, VOD/Clips tools, backup/import, reset and mocked multiview. Unit tests cover the smart-TV engines (watch-party sync seek math, UTC clock formatting, A-B loop state machine, spotlight parsing/matching, OLED corner mask CSS generation, ISO byte-mode QR encoder, Crowd Sentiment Bar, luminance flash detector, Hype Energy Sparkline, Hype Radar, Topic Pulse, Spoiler Shield, Scene Modes, ambient color sampling and thumbnail URL validation), quality selection, per-channel ad-block bypass, optional ad-break mute fallback, anonymous live status with schedules, animated/zero-width emotes, localization fallbacks and reward claims. Physical LG remote behavior, Web Audio CORS/Analyser/Mid-Side/EQ/delay handling on TV firmware, canvas cross-origin ambient/flash sampling, real simultaneous decoding, live latency and recovery, account-specific rewards and third-party service availability still need verification on a TV. The hardware results below refer to earlier versions.
 
 The automated checks cover the existing playback behavior plus add-on transport isolation, emote token parsing, signed-out sessions, bonus eligibility, earned Drop eligibility, duplicate claims, stale channel/authentication changes, claim failures and rate limiting. `npm run test:browser` verifies emote rendering, native text-node identity across React-style updates, preserved focus/network APIs, reversible emote display and mocked point/Drop claims. It performs no claims against a real account.
 

@@ -178,6 +178,17 @@
           });
         }).then(function (count) { return count || 0; });
       },
+      recordings: function (login) {
+        if (!/^[a-z0-9_]{1,25}$/.test(login) || now() < blockedUntil) return Promise.resolve([]);
+        var query = 'query PurpleArchive($login: String!) { user(login: $login) { videos(first: 12, type: ARCHIVE, sort: TIME) { edges { node { id createdAt lengthSeconds } } } } }';
+        return request(GQL, {
+          method: 'POST', headers: { 'Client-ID': CLIENT_ID, 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify({ query: query, variables: { login: login } })
+        }).then(function (result) {
+          var user = result.data && result.data.user;
+          return user && user.videos && user.videos.edges || [];
+        });
+      },
       liveStatus: function (logins) {
         if (!Array.isArray(logins) || now() < blockedUntil) return Promise.resolve({});
         var clean = [];
@@ -248,7 +259,7 @@
     if (scope.__twitchTVAddons) return scope.__twitchTVAddons;
     var document = scope.document;
     var settings = { seven: false, ffz: false, progress: false, bttv: true, autoPoints: true, autoDrops: true, animatedEmotes: true, zeroWidthEmotes: true };
-    var state = { version: '1.1.2', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
+    var state = { version: '1.2.0', channelFromPath: channelFromPath, settings: settings, emotesLoaded: 0, messagesDecorated: 0, pointBonusesClaimed: 0, dropsClaimed: 0, lastError: '' };
     scope.__twitchTVAddons = state;
     if (!document || typeof scope.fetch !== 'function') return state;
     var fetch = scope.fetch.bind(scope);
@@ -421,6 +432,7 @@
         job.then(function () { rewardBusy = false; state.lastError = ''; }, function () { rewardBusy = false; state.lastError = 'Reward request unavailable; it will retry later.'; });
       }
     }
+    state.recordings = service.recordings;
     state.liveStatus = function (logins) {
       return service.liveStatus(logins).catch(function () { return {}; });
     };

@@ -227,6 +227,8 @@ test('failed ad handoff detects clean return after the player stops polling', as
   controls.rejectToken=controls.ad=true;
   await scope.fetch(live);
   await assert.rejects(scope.fetch(normalURL));
+  assert.equal(state.failedHandoff('twitch'),true);
+  assert.equal(state.failedHandoff('other'),false);
   const real=Date.now;
   let now=real(), resumes=0;
   const resume=()=>{resumes++;return true;};
@@ -242,6 +244,7 @@ test('failed ad handoff detects clean return after the player stops polling', as
     state.checkRecovery('twitch',resume);
     await flush();
     assert.equal(resumes,1);
+    assert.equal(state.failedHandoff('twitch'),false);
     now+=5000;
     state.checkRecovery('twitch',resume);
     await flush();

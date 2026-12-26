@@ -209,7 +209,7 @@ const { disableBackHistoryAPI: manualBack, version } = require('../dist/app/appi
     await click('Video fit');
     assert.equal(await page.locator('video').evaluate((el) => getComputedStyle(el).objectFit), 'cover');
     await click('Captions size');
-    assert.match(await page.locator('head style').last().textContent(), /video::cue\{font-size:24px/);
+    assert.match(await page.locator('#purple-controls-style').textContent(), /video::cue\{font-size:24px/);
 
     // Playback: Mute fallback, Drifting Audio-Only clock, Bookmarks, HUD clock/timer/corner, Sleep timer + Sleep on end
     await press('Escape');
@@ -289,7 +289,7 @@ const { disableBackHistoryAPI: manualBack, version } = require('../dist/app/appi
     await click('Quick toggles');
     await click('Spoiler Shield');
     await page.waitForSelector('#spoiler-msg[data-purple-hidden]', { state: 'attached' });
-    assert.match(await page.locator('head style').last().textContent(), /player-seekbar/);
+    assert.match(await page.locator('#purple-controls-style').textContent(), /player-seekbar/);
     await click('Spoiler Shield');
     await click('Scene modes');
     await click('Podcast');
@@ -321,7 +321,7 @@ const { disableBackHistoryAPI: manualBack, version } = require('../dist/app/appi
     await click('Crowd sentiment bar');
     await page.waitForFunction(() => document.getElementById('purple-hud').textContent.includes('%'));
     await click('Couch magnifier'); // Center 2x
-    assert.match(await page.locator('head style').last().textContent(), /scale\(2\)/);
+    assert.match(await page.locator('#purple-controls-style').textContent(), /scale\(2\)/);
     await click('Couch magnifier');
     await click('Couch magnifier');
     await click('Couch magnifier');
@@ -501,7 +501,7 @@ const { disableBackHistoryAPI: manualBack, version } = require('../dist/app/appi
 
     assert.deepEqual(errors, []);
     console.log(
-      'Packaged v1.1.0 watch-party sync, spotlight, A-B loop, frame step, OLED corner masks, voice focus, radio, emote rain and multiview passed'
+      'Packaged v1.2.0 watch-party sync, spotlight, A-B loop, frame step, OLED corner masks, voice focus, radio, emote rain and multiview passed'
     );
   } finally {
     await browser.close();

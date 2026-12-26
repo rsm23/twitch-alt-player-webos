@@ -2,7 +2,7 @@
   'use strict';
   if (location.hostname !== 'lg.tv.twitch.tv' || w.top !== w || !w.__twitchTVAddons || !w.__twitchAltPlayer)
     return;
-  var VERSION = '1.1.2',
+  var VERSION = '1.2.0',
     VIEWER_IDS = ['default', 'p2', 'p3'],
     addon = w.__twitchTVAddons,
     player = w.__twitchAltPlayer,
@@ -198,6 +198,9 @@
   function defaultPrefs() {
     return {
       quality: 'Auto',
+      gapRecovery: true, catchUp: true, repair: true, learning: false, volumeMemory: false,
+      smartChat: false, staticDim: 0, gameAware: false, ghost: false, field: '', tournament: 'Off',
+      replayDirector: 'Off', chatHistory: true, reelEnabled: false,
       startup: 'Home',
       activeScene: 'Custom',
       language: 'English',
@@ -381,11 +384,11 @@
     return isNightActive() && prefs.nightAudio === 'Off' ? 'Normal' : prefs.nightAudio;
   }
   function effectiveAudioEq() {
-    var base = selected(login).audioEq || prefs.audioEq;
+    var base = gameValue('audioEq', selected(login).audioEq || prefs.audioEq);
     return isNightActive() && base === 'Off' ? 'Bass cut' : base;
   }
   function effectiveVideoFit() {
-    return selected(login).videoFit || prefs.videoFit;
+    return gameValue('videoFit', selected(login).videoFit || prefs.videoFit);
   }
   function t(key) {
     return i18n.translate(prefs.language, key);
@@ -410,14 +413,41 @@
   function selected(login) {
     return profile(login) || prefs;
   }
+  var session, gameScene = {}, lastGameKey = '';
+  function currentGame() {
+    return login && liveCache[login] && liveCache[login].game || '';
+  }
+  function gameValue(key, fallback) {
+    return !prefs.safeMode && prefs.gameAware && gameScene[key] !== undefined ? gameScene[key] : fallback;
+  }
+  function syncGame() {
+    if (!session) return;
+    gameScene = session.scene({ p: prefs, game: currentGame() });
+  }
+  function sessionState() {
+    return {
+      video: video, login: login, live: !!(video && login && !isVod()), vid: vodId(),
+      viewer: viewerState.active, p: prefs, game: currentGame(), info: liveCache, pins: pins,
+      pool: pins.concat(historyList).filter(function(n,i,a){ return valid(n) && a.indexOf(n) === i; }),
+      blocked: prefs.safeMode || d.hidden || black.style.display === 'block',
+      busy: !!page || zapperOpen || qrOpen, second: second, ad: player.adMuted, failed: player.failedHandoff && player.failedHandoff(login),
+      overlay: gameValue('chatOverlay', prefs.chatOverlay) && gameValue('chat', selected(login).chat) && prefs.chatTicker === 'Off',
+      fit: effectiveVideoFit(), replay: replayActive
+    };
+  }
   var reduced = read('reduced', {}, true);
   var audioMode = read('audioMode', false, true);
   var radioMode = read('radioMode', false, true);
   player.quality = function (login) {
     if (audioMode || radioMode) return 'Audio only';
-    return prefs.smart && reduced.login === login && reduced.until > Date.now()
-      ? reduced.quality
-      : selected(login).quality;
+    var preferred = selected(login).quality;
+    if (prefs.learning && !prefs.safeMode) {
+      preferred = session ? session.quality(login, preferred) :
+        w.__purpleViewing.quality(read('reliability', {})['@' + login], preferred);
+    }
+    if (prefs.smart && reduced.login === login && reduced.until > Date.now())
+      return w.__purpleViewing.quality({cap:parseInt(reduced.quality,10)},preferred);
+    return preferred;
   };
   player.shouldHandle = function (login) {
     return selected(login).adBlock !== false;
@@ -515,7 +545,6 @@
     hypePeekUntil = 0,
     hypeRatio = 0,
     hypeSpikeUntil = 0,
-    lastHypeLines = 0,
     replayActive = false,
     silenceSince = 0,
     silenceBoosting = false,
@@ -627,7 +656,7 @@
     var spatial = prefs.safeMode ? 'Stereo' : prefs.audioSpatial || 'Stereo';
     var boost = prefs.safeMode ? 100 : prefs.audioBoost;
     var delayMs = prefs.safeMode ? 0 : prefs.audioDelay;
-    var needMeter = !prefs.safeMode && (prefs.vodSilenceSkip || (prefs.autoDuck && !!second && audioTarget === 'Both'));
+    var needMeter = !prefs.safeMode && (prefs.volumeMemory || prefs.reelEnabled || prefs.vodSilenceSkip || (prefs.autoDuck && !!second && audioTarget === 'Both'));
     var horror = !prefs.safeMode && !!prefs.horrorGuard;
     var active =
       nightA !== 'Off' ||
@@ -783,7 +812,7 @@
         chain.comp.ratio.setValueAtTime(1, tNow);
       }
       if (chain.delay) chain.delay.delayTime.setValueAtTime(Math.max(0, delayMs) / 1000, tNow);
-      chain.gain.gain.setValueAtTime(boost / 100, tNow);
+      chain.gain.gain.setValueAtTime(boost / 100 * (session && login && prefs.volumeMemory && !prefs.safeMode ? session.gain(login) : 1), tNow);
     } catch (e) {
       if (active) notice('Audio boost unavailable on this stream');
     }
@@ -1127,7 +1156,7 @@
   }
   function updateTicker() {
     if (!tickerBar) return;
-    if (prefs.safeMode || prefs.chatTicker === 'Off' || !login) {
+    if ((replayActive && prefs.chatHistory) || prefs.safeMode || prefs.chatTicker === 'Off' || !login) {
       tickerBar.style.display = 'none';
       return;
     }
@@ -1336,8 +1365,8 @@
     }
     if (!audioNodes) return;
     var needDuck = prefs.autoDuck && !!second && audioTarget === 'Both';
-    var needSilence = prefs.vodSilenceSkip && isVod() && !isClip();
-    if (!needDuck && !needSilence) return;
+    var needSilence = prefs.vodSilenceSkip && !session.recoveringVod() && isVod() && !isClip();
+    if (!needDuck && !needSilence && !prefs.volumeMemory && !prefs.reelEnabled) return;
     var chain = audioNodes.get(video);
     if (!chain) {
       applyAudioFX(video);
@@ -1353,6 +1382,7 @@
       }
       var rms = Math.sqrt(sum / chain.buf.length);
       var now = Date.now();
+      if (session && login && !isVod()) session.meter(rms, chain, now);
       if (needDuck && second) {
         var baseVol = prefs.secondVolume / 100;
         if (rms > 0.06) {
@@ -1395,6 +1425,8 @@
     viewerState.active = id;
     writeGlobal('viewer', viewerState);
     prefs = Object.assign(defaultPrefs(), read('options', {}));
+    if (session) session.reset();
+    syncGame();
     historyList = read('recent', []);
     pins = read('pins', []);
     profiles = read('profiles', {});
@@ -1431,6 +1463,7 @@
       .concat(bookmarks)
       .slice(0, 25);
     write('bookmarks', bookmarks);
+    if (session && !isVod()) session.moment('Bookmark', true);
     pushEnergyPoint(hypeRatio || 1, { bookmark: true });
     notice('Bookmarked · ' + label);
   }
@@ -1473,7 +1506,8 @@
   function refreshLive(force, alertOnNew) {
     if (typeof addon.liveStatus !== 'function') return Promise.resolve(liveCache);
     var pool = [];
-    pins.concat(historyList).concat(login ? [login] : []).forEach(function (n) {
+    var field = session && prefs.tournament !== 'Off' ? session.participants({p:prefs,pins:pins}) : [];
+    (login ? [login] : []).concat(field,pins,historyList).forEach(function (n) {
       if (valid(n) && pool.indexOf(n) < 0 && pool.length < 20) pool.push(n);
     });
     if (!pool.length) return Promise.resolve(liveCache);
@@ -1758,7 +1792,7 @@
     }
   }
   function resetAll() {
-    ['options', 'recent', 'pins', 'profiles', 'vodPos', 'bookmarks', 'mvPairs', 'watchStats'].forEach(function (k) {
+    ['gameRules', 'reliability', 'reel', 'options', 'recent', 'pins', 'profiles', 'vodPos', 'bookmarks', 'mvPairs', 'watchStats'].forEach(function (k) {
       try {
         localStorage.removeItem(storageKey(k, false));
       } catch (e) {}
@@ -1771,6 +1805,8 @@
       }
     );
     prefs = defaultPrefs();
+    if (session) session.reset();
+    syncGame();
     historyList = [];
     pins = [];
     profiles = {};
@@ -1800,6 +1836,7 @@
     render();
   }
   function save() {
+    syncGame();
     write('options', prefs);
     write('profiles', profiles);
     player.muteFallback = !!prefs.adMuteFallback;
@@ -1839,6 +1876,15 @@
       if (cur < 0) cur = 0;
       obj[key] = choices[(cur + dir + choices.length) % choices.length];
       save();
+      if ((key === 'chatOverlay' && prefs.chatOverlay) || (key === 'smartChat' && prefs.smartChat)) {
+        selected(login).chat = true;
+        prefs.chatTicker = 'Off';
+        prefs.chatOverlay = true;
+        save();
+      }
+      if (key === 'tournament' && prefs.tournament !== 'Off') refreshLive(true);
+      if (['chatHistory','spoilerShield','modsOnly','bots','hideCommands','hideCaps','spam'].indexOf(key) >= 0)
+        session.clearChat();
       if (key === 'smart' && !prefs.smart) {
         reduced = {};
         write('reduced', {}, true);
@@ -1907,6 +1953,7 @@
       [
         'Playback',
         'Quick toggles',
+        'Smart viewing',
         'Live TV Guide',
         'Scene modes',
         'Video & Audio',
@@ -1926,6 +1973,8 @@
       row(t('Audio only'), prefs.trueAudioOnly ? t('Low-bandwidth audio') : 'Black screen', enterAudioOnly);
       row(t('Twitch Radio'), '🎧', enterRadioMode);
       row(t('Close'), 'Back', close);
+    } else if (session && session.settings(sessionState(), page)) {
+      // Session pages use the same keyboard, focus, and Return handling as Settings.
     } else if (page === 'Scene modes') {
       Object.keys(smart.SCENE_MODES).forEach(function (name) {
         row(name, prefs.activeScene === name ? '● Active' : 'Apply', function () {
@@ -2397,6 +2446,7 @@
         'Scene mode',
         'Topic pulse',
         'Instant replay',
+        'Smart viewing', 'What did I miss?', 'Personal highlights', 'Play slow replay', 'Ghost multiview', 'Tournament director',
         'Spoiler Shield',
         'Channel info',
         'Remote guide',
@@ -2661,7 +2711,7 @@
       );
     }
     var tickerActive = prefs.chatTicker !== 'Off' && !!login;
-    var chatVisible = !tickerActive && (selected(login).chat || hypePeekUntil > Date.now());
+    var chatVisible = !tickerActive && (gameValue('chat', selected(login).chat) || hypePeekUntil > Date.now());
     if (!chatVisible) rules.push(chat + '{display:none!important}');
     if (tickerActive && (!second || !(layout === 'Split 50/50' || layout === 'Split 70/30'))) {
       rules.push('video[data-purple-main]{width:100vw!important;max-width:100vw!important}');
@@ -2680,7 +2730,7 @@
     else if (prefs.chatSpacing === 'Relaxed')
       rules.push(chat + ' .r-1xq2hnv,' + chat + ' [data-a-target="chat-line-message"]{padding:6px 8px!important;line-height:1.55!important}');
     var isSplit = layout === 'Split 50/50' || layout === 'Split 70/30';
-    if (prefs.chatOverlay && chatVisible) {
+    if (gameValue('chatOverlay', prefs.chatOverlay) && chatVisible) {
       var ow = prefs.width === 'Native' ? 28 : prefs.width;
       var pos =
         prefs.side === 'Left'
@@ -2689,7 +2739,7 @@
       var shiftCss = prefs.pixelShift ? 'transform:translate(' + shift[0] + 'px,' + shift[1] + 'px)!important;' : '';
       rules.push(
         chat +
-          '{position:fixed!important;top:3vh!important;bottom:3vh!important;' +
+          '{position:fixed!important;top:3vh!important;bottom:3vh!important;height:94vh!important;transform:none!important;' +
           pos +
           shiftCss +
           'width:' +
@@ -2785,12 +2835,12 @@
     if (prefs.ambientGlow && ambientCss) {
       rules.push('video[data-purple-main]{box-shadow:0 0 90px ' + ambientCss + '!important}');
     }
-    if (prefs.contrast !== 100 || prefs.saturation !== 100) {
+    if (gameValue('contrast', prefs.contrast) !== 100 || gameValue('saturation', prefs.saturation) !== 100) {
       rules.push(
         'video[data-purple-main]{filter:contrast(' +
-          prefs.contrast +
+          gameValue('contrast', prefs.contrast) +
           '%) saturate(' +
-          prefs.saturation +
+          gameValue('saturation', prefs.saturation) +
           '%)!important}'
       );
     }
@@ -2992,7 +3042,7 @@
           rawText += walker.currentNode.data;
       }
       rawText = rawText.trim();
-      if (spotlightActive && name && rawText && !line.hasAttribute('data-purple-spot-seen')) {
+      if (!(replayActive && prefs.chatHistory) && spotlightActive && name && rawText && !line.hasAttribute('data-purple-spot-seen')) {
         line.setAttribute('data-purple-spot-seen', '1');
         if (smart.matchesSpotlight(name, prefs.spotlightBroadcaster ? login : '', spotlightList)) {
           showSpotlight(user ? user.textContent.replace(/[:\s]/g, '') : name, rawText);
@@ -3208,6 +3258,8 @@
         applySceneMode(nextScene);
       }
     } else if (name === 'Topic pulse') runTopicPulse();
+    else if (name === 'Play slow replay') session.replay();
+    else if (['Smart viewing','What did I miss?','Personal highlights','Ghost multiview','Tournament director'].indexOf(name) >= 0) open(name);
     else if (name === 'Instant replay') toggleInstantReplay();
     else if (name === 'Spoiler Shield') {
       prefs.spoilerShield = !prefs.spoilerShield;
@@ -3309,6 +3361,7 @@
       if (held && held.long) return;
       if (back) {
         if (page === 'Settings') close();
+        else if (['What did I miss?', 'Personal highlights', 'Picture tools', 'Ghost multiview', 'Tournament director'].indexOf(page) >= 0) open('Smart viewing');
         else if (page === 'Reorder pins') open('Channels');
         else if (page === 'Bookmarks') open('Playback');
         else if (page === 'Viewer profile' || page === 'Reset section') open('Preferences');
@@ -3320,6 +3373,11 @@
         index = (index + (key === 40 ? 1 : -1) + rows.length) % rows.length;
         render();
       } else if (key === 13 || key === 37 || key === 39) rows[index].run(key === 37 ? -1 : 1);
+      return;
+    }
+    if (key === 405 && session && session.offer()) {
+      eat();
+      if (!e.repeat) session.replay();
       return;
     }
     if (key === 404 && liveAlertTarget && Date.now() < liveAlertUntil) {
@@ -3448,7 +3506,9 @@
         });
       }
     }
-    if (playing && !isVod() && delay !== null && end > 6 && player.normalHeight > 0) {
+    var latency = gameValue('latency', prefs.latency);
+    if (login && prefs.learning && !prefs.safeMode && session && latency === 'Normal' && session.reserve(login)) latency = 'Stable';
+    if (playing && !replayActive && !isVod() && delay !== null && end > 6 && player.normalHeight > 0) {
       if (prefs.syncDelay !== 'Off') {
         var syncTarget = smart.computeSyncSeek(
           video.currentTime,
@@ -3457,9 +3517,9 @@
           Number(prefs.syncDelay)
         );
         if (syncTarget !== null) video.currentTime = syncTarget;
-      } else if (prefs.latency !== 'Normal' && delay < 60 && end > 12) {
-        var target = prefs.latency === 'Low' ? 2 : 9;
-        if (delay > target + 4 || (prefs.latency === 'Stable' && stable === 4 && delay < 5)) {
+      } else if (latency !== 'Normal' && delay < 60 && end > 12) {
+        var target = latency === 'Low' ? 2 : 9;
+        if (delay > target + 4 || (latency === 'Stable' && stable === 4 && delay < 5)) {
           var seek = end - target;
           if (seek >= video.seekable.start(video.seekable.length - 1)) video.currentTime = seek;
         }
@@ -3539,7 +3599,6 @@
       lastEdgeDelay = null;
       hypePeekUntil = 0;
       hypeSpikeUntil = 0;
-      lastHypeLines = 0;
       hypeRadar.reset();
       silenceSince = 0;
       silenceBoosting = false;
@@ -3568,6 +3627,16 @@
         startSecond(pendingSwap.channel);
       }
     }
+    var gameKey = (login || '') + '/' + currentGame();
+    if (session) session.bind(sessionState());
+    if (lastGameKey !== gameKey) {
+      lastGameKey = gameKey;
+      syncGame();
+      paint();
+      if (video) applyAudioFX(video);
+    }
+    if (session && login && player.failedHandoff && player.failedHandoff(login) && !prefs.safeMode)
+      session.interrupted(login, video, now);
     if (prefs.recovery && player.checkRecovery && !isVod() && !isClip()) {
       player.checkRecovery(login, function () {
         if (!prefs.recovery || d.hidden || channel() !== current || page || second ||
@@ -3577,9 +3646,9 @@
         return true;
       }, !video || video.error || stall >= 10 || video.readyState < 2);
     }
-    if (video && isVod() && !silenceBoosting && video.playbackRate !== prefs.vodSpeed) {
+    if (video && isVod() && !session.recoveringVod() && !silenceBoosting && video.playbackRate !== prefs.vodSpeed) {
       video.playbackRate = prefs.vodSpeed;
-    } else if (video && !isVod() && video.playbackRate !== 1) {
+    } else if (video && !isVod() && !(session && session.catching()) && video.playbackRate !== 1) {
       video.playbackRate = 1;
     }
     if (video && isClip()) {
@@ -3683,7 +3752,7 @@
       ) {
         clearTimeout(catchUpTimer);
         catchUpTimer = setTimeout(function () {
-          if (!video || !video.seekable || !video.seekable.length || video.paused) return;
+          if (replayActive || !video || !video.seekable || !video.seekable.length || video.paused) return;
           var edge = video.seekable.end(video.seekable.length - 1);
           var start = video.seekable.start(video.seekable.length - 1);
           if (edge - video.currentTime > 4 && edge - 2.5 >= start) {
@@ -3706,24 +3775,45 @@
       hypePeekUntil = 0;
       paint();
     }
-    if (prefs.hypeRadar && !prefs.safeMode && login && !isVod()) {
-      var deltaLines = Math.max(0, chatLines.length - lastHypeLines);
-      if (chatLines.length < lastHypeLines) deltaLines = 0;
-      var hypeHits = 0;
-      for (var hi = Math.max(0, chatLines.length - deltaLines); hi < chatLines.length; hi++) {
-        if (smart.createHypeRadar && hypeRadar.isHypeWord(chatLines[hi].textContent || '')) hypeHits++;
-      }
-      lastHypeLines = chatLines.length;
+    if (
+      !prefs.safeMode &&
+      (prefs.words ||
+        prefs.blockedUsers ||
+        prefs.highlights ||
+        prefs.bots ||
+        prefs.spam ||
+        prefs.repeat ||
+        prefs.modsOnly ||
+        prefs.hideNotices ||
+        prefs.hideCommands ||
+        prefs.hideBadges ||
+        prefs.hideCaps ||
+        prefs.spoilerShield ||
+        prefs.spotlightUsers ||
+        prefs.spotlightBroadcaster ||
+        prefs.contrastNames ||
+        prefs.chatTimestamps ||
+        prefs.chatRate !== 'Off' ||
+        d.querySelector(
+          '[data-purple-hidden],[data-purple-throttled],[data-purple-highlight],[data-purple-ts],[data-purple-contrast],[data-purple-badge-hidden]'
+        ))
+    )
+      filterChat();
+    var activity = session.chat(sessionState(), chatLines, now);
+    if (activity.count) lastChatActivity = now;
+    if ((prefs.hypeRadar || prefs.replayDirector !== 'Off' || prefs.reelEnabled || prefs.chatHistory) && !prefs.safeMode && login && !isVod()) {
+      var deltaLines = activity.count;
+      var hypeHits = activity.hits;
       var hypeRes = hypeRadar.record(deltaLines, hypeHits, now);
       if (now - lastEnergyAt >= 60000 || hypeRes.triggered) {
         lastEnergyAt = now;
         pushEnergyPoint(hypeRes.rate, {});
       }
-      if (hypeRes.spiking) {
+      if (hypeRes.spiking && prefs.hypeRadar) {
         hypeRatio = hypeRes.ratio;
         hypeSpikeUntil = now + 8000;
       }
-      if (hypeRes.triggered) {
+      if (hypeRes.triggered && prefs.hypeRadar && !replayActive) {
         if (prefs.hypePeek && !selected(login).chat) {
           hypePeekUntil = now + 12000;
           paint();
@@ -3738,7 +3828,9 @@
           triggerEmoteRain();
         }
       }
+      if (hypeRes.triggered && session && !replayActive) session.hype();
     }
+    if (session) session.tick(sessionState(), now);
     if (prefs.ambientGlow && !prefs.safeMode && video && !video.paused && !ambientBlocked && now - lastGlowAt >= 500) {
       lastGlowAt = now;
       if (!glowCanvas) {
@@ -3754,7 +3846,7 @@
         paint();
       }
     }
-    if (prefs.sentimentBar && !prefs.safeMode && login && chatLines.length) {
+    if (prefs.sentimentBar && !replayActive && !prefs.safeMode && login && chatLines.length) {
       var recentMsgs = [];
       for (var si = Math.max(0, chatLines.length - 60); si < chatLines.length; si++) {
         recentMsgs.push(chatLines[si].textContent || '');
@@ -3766,6 +3858,7 @@
     }
     if (
       prefs.patrolMinutes !== 'Off' &&
+      prefs.tournament === 'Off' && !replayActive &&
       !page &&
       !zapperOpen &&
       !qrOpen &&
@@ -3861,36 +3954,13 @@
     drops = addon.dropsClaimed;
     if (
       !prefs.safeMode &&
-      (prefs.words ||
-        prefs.blockedUsers ||
-        prefs.highlights ||
-        prefs.bots ||
-        prefs.spam ||
-        prefs.repeat ||
-        prefs.modsOnly ||
-        prefs.hideNotices ||
-        prefs.hideCommands ||
-        prefs.hideBadges ||
-        prefs.hideCaps ||
-        prefs.spoilerShield ||
-        prefs.spotlightUsers ||
-        prefs.spotlightBroadcaster ||
-        prefs.contrastNames ||
-        prefs.chatTimestamps ||
-        prefs.chatRate !== 'Off' ||
-        d.querySelector(
-          '[data-purple-hidden],[data-purple-throttled],[data-purple-highlight],[data-purple-ts],[data-purple-contrast],[data-purple-badge-hidden]'
-        ))
-    )
-      filterChat();
-    if (
-      !prefs.safeMode &&
       (prefs.blockedChannels || prefs.blockedCategories || d.querySelector('[data-purple-browse-hidden]'))
     )
       filterBrowse();
   }
   function mount() {
     style = element('style', d.head);
+    style.id = 'purple-controls-style';
     var base =
       'position:fixed;z-index:2147483645;background:rgba(19,14,30,.97);color:#fff;font:25px/1.3 sans-serif;display:none;border-radius:20px;padding:18px 26px;box-shadow:0 12px 50px #0008;';
     dimLayer = element(
@@ -3984,6 +4054,18 @@
       black.style.display = 'block';
       updateBlackClock(Date.now(), true);
     }
+    session = w.__purpleSession({
+      document: d, element: element, notice: notice, read: read, write: write,
+      viewer: function(){return viewerState.active;}, prefs: function(){return prefs;},
+      option: option, row: row, t: t, open: open, close: close, render: render, save: save, edit: edit,
+      clock: formatClock, addon: addon, player: player, smart: smart, go: go, valid: valid,
+      refresh: function(){refreshLive(true);}, stopSecond: stopSecond,
+      pip: function(name){layout = 'Picture in picture'; startSecond(name); return second;},
+      hypeWord: function(text){return hypeRadar.isHypeWord(text);},
+      resumed: function(id){resumedVod=id;},
+      replay: function(active){replayActive=active;}
+    });
+    setInterval(function(){session.frame(sessionState());},250);
     paint();
     tick();
     setInterval(tick, 1000);
