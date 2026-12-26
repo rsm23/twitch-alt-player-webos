@@ -2,7 +2,7 @@
   'use strict';
   if (location.hostname !== 'lg.tv.twitch.tv' || w.top !== w || !w.__twitchTVAddons || !w.__twitchAltPlayer)
     return;
-  var VERSION = '1.1.1',
+  var VERSION = '1.1.2',
     VIEWER_IDS = ['default', 'p2', 'p3'],
     addon = w.__twitchTVAddons,
     player = w.__twitchAltPlayer,
@@ -3567,6 +3567,15 @@
         if (pendingSwap.layout) layout = pendingSwap.layout === 'Split' ? 'Split 50/50' : pendingSwap.layout;
         startSecond(pendingSwap.channel);
       }
+    }
+    if (prefs.recovery && player.checkRecovery && !isVod() && !isClip()) {
+      player.checkRecovery(login, function () {
+        if (!prefs.recovery || d.hidden || channel() !== current || page || second ||
+            black.style.display === 'block' || Date.now() - read('retry', 0, true) < 60000) return false;
+        write('retry', Date.now(), true);
+        location.reload();
+        return true;
+      }, !video || video.error || stall >= 10 || video.readyState < 2);
     }
     if (video && isVod() && !silenceBoosting && video.playbackRate !== prefs.vodSpeed) {
       video.playbackRate = prefs.vodSpeed;

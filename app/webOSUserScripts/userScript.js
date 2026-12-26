@@ -35,7 +35,7 @@
     var media = Object.create(null);
     var sessions = [];
     var state = {
-      version: '1.1.1', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
+      version: '1.1.2', enabled: true, mode: 'normal', tokenRequests: 0, playlistRequests: 0, normalRequests: 0,
       adBreaks: 0, returnsToNormal: 0, normalHeight: 0, alternateHeight: 0, lastError: '', events: [],
       shouldHandle: null, muteFallback: false, adMuted: false,
       disable: function () { state.enabled = false; cached = null; },
@@ -92,6 +92,29 @@
       return entry.promise;
     }
     function requestText(address, signal) {
+      var controller = scope.AbortController ? new scope.AbortController() : null;
+      var timer;
+      function cancel() { if (controller) controller.abort(); }
+      function cleanup() {
+        scope.clearTimeout(timer);
+        if (signal && controller) signal.removeEventListener('abort', cancel);
+      }
+      if (signal && controller) {
+        if (signal.aborted) cancel();
+        else signal.addEventListener('abort', cancel);
+      }
+      var deadline = new Promise(function (_, reject) {
+        timer = scope.setTimeout(function () {
+          reject(new Error('Live playlist timed out.'));
+          cancel();
+        }, 4000);
+      });
+      var request = fetchText(address, controller ? controller.signal : signal);
+      return Promise.race([request, deadline]).then(function (text) {
+        cleanup(); return text;
+      }, function (error) { cleanup(); throw error; });
+    }
+    function fetchText(address, signal) {
       return originalFetch.call(scope, address, { credentials: 'omit', signal: signal }).then(function (response) {
         if (!response.ok) throw new Error('Live playlist request failed (HTTP ' + response.status + ').');
         return response.text();
@@ -127,7 +150,7 @@
         // A previous poll can predate the first segment of a break.
         return requestText(selected.url, signal).then(function (text) {
           var parsed = hls.parseMedia(text, selected.url);
-          if (hls.tailIsAd(parsed) || !parsed.segments.length) throw new Error('The alternate stream has no clean live segments yet.');
+          if (parsed.ended || hls.tailIsAd(parsed) || !parsed.segments.length) throw new Error('The alternate stream has no clean live segments yet.');
           return parsed;
         });
       });
@@ -174,6 +197,35 @@
         return true;
       }).join('\n');
     }
+    // Twitch can abandon its media requests completely after a failed handoff.
+    // Keep the signed address private and probe only while the same channel is active.
+    var interrupted = null;
+    state.checkRecovery = function (channel, resume, stalled) {
+      var job = interrupted;
+      if (!job) return;
+      if (job.channel !== channel || !handling(channel)) { interrupted = null; return; }
+      if ((job.watchOnly && !stalled) || job.busy || Date.now() < job.next) return;
+      job.busy = true;
+      requestText(job.url).then(function (text) {
+        var list = hls.parseMedia(text, job.url);
+        if (!list.segments.length) throw new Error('Empty recovery playlist');
+        job.errors = 0;
+        return !list.ended && !hls.tailIsAd(list);
+      }).catch(function () { return ++job.errors >= 3; }).then(function (ready) {
+        job.busy = false;
+        job.next = Date.now() + 4000;
+        if (ready && interrupted === job && handling(channel) && resume()) interrupted = null;
+      });
+    };
+    function retryBackup(entry, signal, error) {
+      var session = entry.session;
+      if ((signal && signal.aborted) || !session.backup || !session.backup.variants ||
+          session.retryAfter > Date.now()) throw error;
+      session.retryAfter = Date.now() + 15000;
+      session.backup = null;
+      if (cached && cached.channel === session.channel) cached = null;
+      return getBackup(session, entry.variant, signal);
+    }
     function processMedia(entry, text, signal, standby) {
       var normal = hls.parseMedia(text, entry.variant.url);
       if (!normal.segments.length) throw new Error('Twitch returned an empty live playlist.');
@@ -186,14 +238,34 @@
         return Promise.resolve(text);
       }
       if (hls.tailIsAd(normal)) {
-        return (standby || getBackup(entry.session, entry.variant, signal)).then(function (alternate) {
+        function applyAlternate(alternate) {
+          if (signal && signal.aborted) throw new Error('Playback cancelled');
           state.adMuted = false;
           var result = entry.timeline.update(alternate, 'alternate');
+          if (result.appended) {
+            entry.staleSince = 0;
+            // Some decoders stop polling without reporting a network error.
+            interrupted = { channel: entry.session.channel, url: entry.variant.url,
+              next: Date.now() + 12000, errors: 0, watchOnly: true };
+          } else {
+            if (!entry.staleSince) entry.staleSince = Date.now();
+            if (Date.now() - entry.staleSince >= 8000) throw new Error('Alternate playlist stopped advancing.');
+          }
           state.playlistRequests++;
           changeMode('alternate');
           return result.text;
+        }
+        return (standby || getBackup(entry.session, entry.variant, signal)).then(applyAlternate)
+        .catch(function (error) {
+          return retryBackup(entry, signal, error).then(applyAlternate);
         }).catch(function (error) {
-          if (!state.muteFallback) throw error;
+          if (signal && signal.aborted) throw error;
+          if (!state.muteFallback) {
+            if (!interrupted || interrupted.watchOnly || interrupted.channel !== entry.session.channel)
+              interrupted = { channel: entry.session.channel, url: entry.variant.url, next: Date.now() + 4000, errors: 0 };
+            throw error;
+          }
+          interrupted = null;
           state.lastError = error.message || 'Alternate stream unavailable; muted during ad.';
           state.adMuted = true;
           changeMode('ad-muted');
@@ -201,6 +273,8 @@
         });
       }
       state.adMuted = false;
+      interrupted = null;
+      entry.staleSince = 0;
       var result = entry.timeline.update(normal, 'normal');
       changeMode('normal');
       var includesAds = normal.segments.some(function (segment) { return segment.ad; });

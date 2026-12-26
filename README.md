@@ -6,9 +6,13 @@ No Ads Purple is an unofficial Twitch player for LG TVs. It keeps Twitch’s TV 
 
 Ad handling depends on Twitch making an alternate stream available. In-stream sponsorships remain part of the broadcast.
 
-## Features and options (1.1.0)
+## Playback recovery in 1.1.2
 
-**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [1.1.1 IPK](artifacts/org.twitch.altplayer.tv_1.1.1_all.ipk) and the installation instructions below.
+An expired or unavailable backup playlist gets one fresh token and playlist attempt, limited to once every 15 seconds per session. With **Auto recovery** on, if the handoff fails and Twitch stops requesting video, the app checks the original stream every four seconds and reopens the channel when clean content returns. Three consecutive failed checks also trigger a reconnect. The existing one-minute reload limit still applies. **Mute if backup fails** remains optional.
+
+## Features and options (1.1.2)
+
+**Hold OK for 0.7 seconds or press Blue** to open No Ads Purple settings. Use Up and Down to browse, Left and Right to change a value, OK to select and Back to return. Changes save locally on the TV. To try the app from this checkout before the Homebrew catalog updates, use the [1.1.2 IPK](artifacts/org.twitch.altplayer.tv_1.1.2_all.ipk) and the installation instructions below.
 
 ### Living-room Smart TV features (exclusive to No Ads Purple)
 
@@ -215,7 +219,7 @@ Claims use the existing Twitch sign-in. They pause when the app is hidden, avoid
 If you have the webOS CLI and a configured device, run these commands from a checkout of this repository. Replace `YOUR_DEVICE` with the device name. The second command launches the app.
 
 ```powershell
-ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_1.1.1_all.ipk
+ares-install --device YOUR_DEVICE artifacts/org.twitch.altplayer.tv_1.1.2_all.ipk
 ares-launch --device YOUR_DEVICE org.twitch.altplayer.tv
 ```
 
@@ -283,7 +287,7 @@ The publisher uploads only the exact current IPK, `apps.json`, its manifest, the
 - The build assembles the HLS core, chat and rewards module, playback adapter, `app/addons/i18n.js`, `app/addons/smart-tv.js` and `app/addons/controls.js` into one webOS user script. The smart-TV module handles Hype Radar velocity math, local Topic Pulse analysis, Spoiler Shield detection, Scene Mode presets and ambient color sampling; the controls module handles remote shortcuts, the Live TV Guide zapper strip, preferences, playback monitoring and the secondary player.
 - Existing Twitch authorization, when present on its GraphQL requests, is reused only in memory for Twitch's own token endpoint. The adapter does not log or persist credentials. Its diagnostics expose counters and error messages without signed playback URLs.
 - H.264 is requested for the temporary alternate stream. Auto retains Twitch's original codec and quality choices.
-- A refused alternate token during an ad fails through the existing player's network-error path. It does not return an ad playlist as a fallback.
+- With muted fallback off, a refused alternate token during an ad fails through the existing player's network-error path. It does not return an ad playlist as a fallback.
 
 For diagnostics in the web inspector:
 

@@ -203,3 +203,71 @@ test('optional muteFallback passes playlist with adMuted flag when alternate tok
  assert.equal(state.adMuted,false);
  assert.equal(state.mode,'normal');
 });
+
+test('expired backup URL refreshes credentials and retries within the same ad request', async () => {
+  const {scope,controls}=environment();
+  const original=scope.fetch;
+  let attempts=0;
+  scope.fetch=(url,...args)=>url===backupURL && ++attempts===1 ?
+    Promise.resolve(new Response('',{status:403})) : original(url,...args);
+  const state=adapter.install(scope);
+  await scope.fetch(live);
+  controls.ad=true;
+  assert.match(await (await scope.fetch(normalURL)).text(),/backup-102/);
+  assert.equal(state.tokenRequests,2);
+  controls.ad=false;
+  controls.sequence+=3;
+  assert.match(await (await scope.fetch(normalURL)).text(),/normal-105/);
+  assert.equal(state.mode,'normal');
+});
+
+test('failed ad handoff detects clean return after the player stops polling', async () => {
+  const {scope,controls}=environment();
+  const state=adapter.install(scope);
+  controls.rejectToken=controls.ad=true;
+  await scope.fetch(live);
+  await assert.rejects(scope.fetch(normalURL));
+  const real=Date.now;
+  let now=real(), resumes=0;
+  const resume=()=>{resumes++;return true;};
+  try {
+    Date.now=()=>now;
+    now+=5000;
+    state.checkRecovery('twitch',resume);
+    await flush();
+    assert.equal(resumes,0);
+    controls.ad=false;
+    now+=5000;
+    state.checkRecovery('twitch',resume);
+    state.checkRecovery('twitch',resume);
+    await flush();
+    assert.equal(resumes,1);
+    now+=5000;
+    state.checkRecovery('twitch',resume);
+    await flush();
+    assert.equal(resumes,1);
+  } finally { Date.now=real; }
+});
+
+test('recovery cannot reopen a channel after navigation or a healthy handoff', async () => {
+  const {scope,controls}=environment();
+  const state=adapter.install(scope);
+  controls.ad=true;
+  await scope.fetch(live);
+  await scope.fetch(normalURL);
+  controls.ad=false;
+  const real=Date.now;
+  let resumes=0;
+  const resume=()=>{resumes++;return true;};
+  try {
+    const now=real()+15000;
+    Date.now=()=>now;
+    state.checkRecovery('twitch',resume,false);
+    await flush();
+    assert.equal(resumes,0);
+    state.checkRecovery('twitch',resume,true);
+    state.checkRecovery('other',resume,true);
+    await flush();
+    assert.equal(resumes,0);
+  } finally { Date.now=real; }
+});
